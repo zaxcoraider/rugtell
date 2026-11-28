@@ -39,11 +39,11 @@
 ## Phase 2 — Core contracts + tests (Nov 29 – Dec 1)
 **Goal:** `RugtellExecutor` + `RugtellReactive` working in tests.
 
-- [ ] `RugtellExecutor`: createWatch / cancelWatch / exit, slippage floor, per-user try/catch, events.
-- [ ] `RugtellReactive`: watch events, insider list, sell detection via Transfer, taint, exit rules, batch callbacks, unsubscribe after exit, `coverDebt`.
-- [ ] Unit tests + fuzz on exit math (target ≥ 40 tests).
-- [ ] Fork tests against Robinhood mainnet: real router, real memecoin pool, simulated insider sale → exit swap works.
-- [ ] Slither + `check_rc_source` (Reactive MCP).
+- [x] `RugtellExecutor`: createWatch / cancelWatch / exit, slippage floor, per-user try/catch, events.
+- [x] `RugtellReactive`: watch events, insider list, sell detection via Transfer, taint, exit rules, batch callbacks, unsubscribe after exit, `coverDebt`.
+- [x] Unit tests + fuzz on exit math (target ≥ 40 tests).
+- [x] Fork tests against Robinhood mainnet: real router, real memecoin pool, simulated insider sale → exit swap works.
+- [ ] Slither + `check_rc_source` (Reactive MCP). ⚠️ Slither not installed, MCP not available yet.
 
 **Done when:** all tests green, fork test sells a real Robinhood token through the real router.
 

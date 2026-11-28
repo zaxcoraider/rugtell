@@ -195,6 +195,15 @@ Budget rule: no mainnet spend without the user's OK. Write real numbers into `..
 - Red-flag score shown in the UI: exempt wallet count (normal = creator only; 6–33 seen in the wild).
 - Full details and topic0 values: `memory.md → Phase 0 findings`.
 
+## 9c. Phase 2 update (2026-11-28) — final contract design
+- **One subscription per watched token** (`Transfer`, any from/to), filtered inside `react()`. Per-insider subscriptions were dropped (33 insiders × subscribe cost risked the 900k gas cap).
+- **Trigger = insider cumulative sells as bps of total supply** (Pons supply fixed at 1e27). Reactive can't read balances, so a % of supply is the only number it can know for sure. Default 100 bps (1%).
+- **Creator rule:** a creator sale ≥ 0.05% of supply exits every watcher.
+- **Batching:** ≤ 8 users per `react()` (4 per callback, gas 600k + 400k/user). The executor emits `ExitBatchDone(token)`, and the reactive contract reacts to it by sending the next batch.
+- **Venues:** curve `sell(tokensIn, minOut, recipient)` before graduation; Uniswap V4 `PoolManager.unlock → swap → sync/settle → take` after. Pool key = (ETH, token, 0, 200, PonsV2MemeHook).
+- **Price floor:** `minOutPerToken` (wei per 1e18 tokens) per watch; 0 = none.
+- Fork-tested on live mainnet state: curve exit 176k gas, V4 exit 193k gas.
+
 ## 10. Open questions (Phase 0)
 
 1. ❓ Which Uniswap version(s) run on Robinhood? Router/factory addresses? Do Pons V2 tokens trade on a bonding curve first, then migrate?
