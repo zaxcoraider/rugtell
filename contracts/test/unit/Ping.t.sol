@@ -2,10 +2,10 @@
 pragma solidity ^0.8.29;
 
 import {Test} from "forge-std/Test.sol";
-import {PingReactive} from "../src/ping/PingReactive.sol";
-import {PingCallback} from "../src/ping/PingCallback.sol";
-import {PingOrigin} from "../src/ping/PingOrigin.sol";
-import {MockSystem} from "./mocks/MockSystem.sol";
+import {PingReactive} from "../../src/ping/PingReactive.sol";
+import {PingCallback} from "../../src/ping/PingCallback.sol";
+import {PingOrigin} from "../../src/ping/PingOrigin.sol";
+import {MockSystem} from "../mocks/MockSystem.sol";
 import {IReactive} from "reactive-lib/interfaces/IReactive.sol";
 import {IPayable} from "reactive-lib/interfaces/IPayable.sol";
 import {AbstractPayer} from "reactive-lib/base/AbstractPayer.sol";
