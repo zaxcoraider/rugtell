@@ -1,7 +1,7 @@
 # Rugtell — common tasks. Run from the repo root.
 FORGE := $(HOME)/.foundry/bin/forge
 
-.PHONY: help build test fmt fmt-check clean coverage gas \
+.PHONY: help build test fork-test fmt fmt-check clean coverage gas \
         p1-balances p1-faucet p1-deploy p1-ping
 
 help:            ## Show this help
@@ -9,8 +9,10 @@ help:            ## Show this help
 
 build:           ## Compile contracts
 	cd contracts && $(FORGE) build
-test:            ## Run all contract tests
-	cd contracts && $(FORGE) test -vv
+test:            ## Run unit + fuzz tests (offline)
+	cd contracts && $(FORGE) test -vv --no-match-path "test/fork/*"
+fork-test:       ## Run fork tests against live Robinhood mainnet (no real funds)
+	cd contracts && $(FORGE) test -vv --match-path "test/fork/*"
 fmt:             ## Format Solidity
 	cd contracts && $(FORGE) fmt
 fmt-check:       ## Check formatting (CI)
