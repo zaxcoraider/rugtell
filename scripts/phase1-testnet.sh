@@ -46,8 +46,8 @@ case "${1:-}" in
     LN=$($CAST nonce $ME --rpc-url $LASNA)
     PREDICTED=$($CAST compute-address $ME --nonce $LN | awk '{print $NF}')
     echo "Predicted PingReactive on Lasna: $PREDICTED (nonce $LN)"
-    CALLBACK=$(create $BASE_RPC src/ping/PingCallback.sol:PingCallback --value 0.01ether --constructor-args $PROXY $PREDICTED)
-    REACTIVE=$(create $LASNA src/ping/PingReactive.sol:PingReactive --value 2ether --constructor-args $BASE_CHAIN $ORIGIN $BASE_CHAIN $CALLBACK)
+    CALLBACK=$(create $BASE_RPC src/ping/PingCallback.sol:PingCallback --value ${CB_FUND:-0.001}ether --constructor-args $PROXY $PREDICTED)
+    REACTIVE=$(create $LASNA src/ping/PingReactive.sol:PingReactive --value ${RC_FUND:-0.5}ether --constructor-args $BASE_CHAIN $ORIGIN $BASE_CHAIN $CALLBACK)
     [ "$(echo $REACTIVE | tr A-F a-f)" = "$(echo $PREDICTED | tr A-F a-f)" ] || { echo "ADDRESS MISMATCH: $REACTIVE vs $PREDICTED"; exit 1; }
     printf "ORIGIN=%s\nCALLBACK=%s\nREACTIVE=%s\n" $ORIGIN $CALLBACK $REACTIVE | tee $OUT
     ;;

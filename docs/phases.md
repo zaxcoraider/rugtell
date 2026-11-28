@@ -12,7 +12,7 @@
 - [x] Find the DEX setup on Robinhood: Uniswap version(s), router + factory addresses, Pons V2 curve/migration, events for sells and liquidity removal.
 - [x] Pick 3 real Robinhood memecoins and read their first-minute history on Blockscout (who bought first, how insiders sold).
 - [x] Check the Blockscout API for token transfer history (needed for seeding insiders).
-- [~] Confirm on Omni: can `react()` call `subscribe/unsubscribe` directly? Any subscription limits? Mainnet cost per event? (Docs + Reactive Telegram.)
+- [x] Confirm on Omni: can `react()` call `subscribe/unsubscribe` directly? Any subscription limits? Mainnet cost per event? (Docs + Reactive Telegram.)
 - [ ] Find out how to get REACT on mainnet (where, minimum amount). 💰
 - [ ] Read GitHub of the 2–3 closest builds (AlphaNexus + 1–2 stop-loss builds) to avoid copying and to learn.
 - [ ] Check the name "Rugtell" on X.
@@ -26,9 +26,9 @@
 ## Phase 1 — Hello loop (Nov 28–29)
 **Goal:** prove one event → react → callback works, first on testnet, then on mainnet.
 
-- [ ] Testnet: tiny `PingOrigin` on Base Sepolia → `PingReactive` on Lasna → `PingCallback` on Base Sepolia. Get testnet lREACT from the faucet (max 5 ETH per tx!).
-- [ ] Measure the delay for 10 loops.
-- [ ] Test: can `react()` subscribe to a new address on the fly? (Answers the key ❓.)
+- [x] Testnet: tiny `PingOrigin` on Base Sepolia → `PingReactive` on Lasna → `PingCallback` on Base Sepolia. Get testnet lREACT from the faucet (max 5 ETH per tx!).
+- [x] Measure the delay for 10 loops.
+- [x] Test: can `react()` subscribe to a new address on the fly? (Answers the key ❓.)
 - [ ] Mainnet: same ping loop, Reactive 1597 → Robinhood 4663. Fund the reactive contract and the callback deposit with small amounts. 💰
 - [ ] Write the real costs per react() and per callback into `../notes/memory.md` (private).
 
