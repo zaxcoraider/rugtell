@@ -101,7 +101,7 @@ contract RugtellReactiveTest is Test {
         assertEq(first, address(0), "first arg must be address(0)");
         assertEq(cb.recipient, executor);
         assertEq(cb.chainId, CHAIN);
-        assertGe(cb.gasLimit, 1_000_000);
+        assertEq(cb.gasLimit, 1_000_000);
     }
 
     // ── constructor / guards ─────────────────────────────────────────────────────

@@ -93,7 +93,7 @@ contract RehearsalTest is Test {
             for (uint256 k = cbBefore; k < cbAfter; k++) {
                 ISystemContract.CallbackConfiguration_V_1_0 memory cb = sys.callbackAt(k);
                 assertEq(cb.recipient, address(ex));
-                assertLe(cb.gasLimit, 1_000_000, "callback gas must stay at the Omni-safe 1M");
+                assertEq(cb.gasLimit, 1_000_000, "callback gas = the Omni-safe 1M");
                 bytes memory p = cb.payload;
                 address rvm = address(rc);
                 assembly {

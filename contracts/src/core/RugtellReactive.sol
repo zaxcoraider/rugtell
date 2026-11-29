@@ -20,8 +20,8 @@ contract RugtellReactive is AbstractReactive {
     uint256 public constant MAX_WATCHERS = 50;
     uint256 public constant USERS_PER_CALLBACK = 4;
     uint256 public constant MAX_USERS_PER_REACT = 8; // 2 callbacks; the rest continue on ExitBatchDone
-    uint64 public constant CALLBACK_BASE_GAS = 600_000;
-    uint64 public constant CALLBACK_GAS_PER_USER = 400_000;
+    /// @dev Omni-safe flat limit. Measured on a Robinhood mainnet fork: 4 users = 468k gas (curve) / 553k (V4).
+    uint64 public constant CALLBACK_GAS = 1_000_000;
 
     uint256 public immutable CHAIN; // origin + destination chain (Robinhood 4663, or Base Sepolia for rehearsal)
     address public immutable EXECUTOR;
@@ -245,7 +245,7 @@ contract RugtellReactive is AbstractReactive {
             ISystemContract.CallbackConfiguration_V_1_0({
                 chainId: CHAIN,
                 recipient: EXECUTOR,
-                gasLimit: CALLBACK_BASE_GAS + CALLBACK_GAS_PER_USER * uint64(n),
+                gasLimit: CALLBACK_GAS,
                 payload: abi.encodeWithSignature(
                     "exit(address,address,address[],uint8,uint256)",
                     address(0), // replaced by Reactive with this contract's address

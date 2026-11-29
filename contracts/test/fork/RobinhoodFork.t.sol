@@ -85,6 +85,48 @@ contract RobinhoodForkTest is Test {
         assertEq(address(ex).balance, 0);
     }
 
+    // ── batch gas: N users in ONE callback under the Omni-safe 1M gas limit ─────
+
+    function _batchUnder1M(address token, address curve, uint256 n) internal returns (uint256 gasUsed) {
+        address[] memory users = new address[](n);
+        for (uint256 i = 0; i < n; i++) {
+            users[i] = makeAddr(string.concat("batchUser", vm.toString(i)));
+            deal(token, users[i], 1_000_000e18);
+            vm.startPrank(users[i]);
+            IERC20(token).approve(address(ex), type(uint256).max);
+            ex.createWatch(token, curve, 100, 0, new address[](0));
+            vm.stopPrank();
+        }
+        vm.prank(CALLBACK_PROXY);
+        uint256 g = gasleft();
+        (bool ok,) = address(ex).call{gas: 1_000_000}(
+            abi.encodeCall(RugtellExecutor.exit, (rvm, token, users, uint8(1), uint256(0xfeed)))
+        );
+        gasUsed = g - gasleft();
+        assertTrue(ok, "batch exit reverted under 1M gas");
+        for (uint256 i = 0; i < n; i++) {
+            assertEq(IERC20(token).balanceOf(users[i]), 0, "every user in the batch sold");
+            assertGt(users[i].balance, 0, "every user got ETH");
+        }
+    }
+
+    function test_fork_batchGas_curve() public {
+        if (IPonsCurve(CURVE_OF_CURVE_TOKEN).graduated()) return;
+        for (uint256 n = 1; n <= 4; n++) {
+            uint256 snap = vm.snapshotState();
+            console2.log("curve batch users / gas", n, _batchUnder1M(CURVE_TOKEN, CURVE_OF_CURVE_TOKEN, n));
+            vm.revertToState(snap);
+        }
+    }
+
+    function test_fork_batchGas_v4() public {
+        for (uint256 n = 1; n <= 4; n++) {
+            uint256 snap = vm.snapshotState();
+            console2.log("v4 batch users / gas", n, _batchUnder1M(V4_TOKEN, CURVE_OF_V4_TOKEN, n));
+            vm.revertToState(snap);
+        }
+    }
+
     function test_fork_createWatch_rejectsFakeCurve() public {
         vm.expectRevert(RugtellExecutor.BadCurve.selector);
         ex.createWatch(V4_TOKEN, CURVE_OF_CURVE_TOKEN, 100, 0, new address[](0));
