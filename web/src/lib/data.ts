@@ -47,12 +47,21 @@ export async function loadToken(token: Address, curve: Address, user?: Address):
     origin.readContract({ ...c, functionName: 'token' }),
     origin.readContract({ ...c, functionName: 'graduated' }),
     origin.readContract({ ...c, functionName: 'isNativeQuote' }),
-    origin.readContract({ ...c, functionName: 'price' }).catch(() => null),
+    curvePrice(curve),
     user ? origin.readContract({ ...t, functionName: 'balanceOf', args: [user] }) : 0n,
     user ? origin.readContract({ ...t, functionName: 'allowance', args: [user, NET.executor] }) : 0n,
   ])
   if (getAddress(curveToken) !== getAddress(token)) throw new Error('BadCurve')
-  return { token, name, symbol, curve, graduated, nativeQuote, price, balance, allowance }
+  // after graduation the curve reserves are frozen → not a price; the user sets the floor by hand (TODO: V4 pool price)
+  return { token, name, symbol, curve, graduated, nativeQuote, price: graduated ? null : price, balance, allowance }
+}
+
+/** Spot price in wei per 1e18 tokens: rehearsal curve `price()`, else Pons V2 reserves (ETH reserve / token reserve). */
+async function curvePrice(curve: Address): Promise<bigint | null> {
+  const direct = await origin.readContract({ address: curve, abi: curveAbi, functionName: 'price' }).catch(() => null)
+  if (direct !== null) return direct
+  const r = await origin.readContract({ address: curve, abi: curveAbi, functionName: 'getReserves' }).catch(() => null)
+  return r && r[1] > 0n ? (r[0] * 10n ** 18n) / r[1] : null
 }
 
 export type Insider = { wallet: Address; source: 'creator' | 'exempt' | 'followed'; balance: bigint; bps: number }
