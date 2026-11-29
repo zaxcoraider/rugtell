@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Phase 3 — testnet rehearsal: staged rug on Base Sepolia (origin + callback) <-> RugtellReactive on Lasna.
+# Testnet rehearsal: staged rug on Base Sepolia (origin + callback) <-> RugtellReactive on Lasna.
 # Usage (run from repo root):
-#   ./scripts/phase3-testnet.sh cost           # estimate Lasna deploy cost, show balances (no txs)
-#   ./scripts/phase3-testnet.sh deploy         # factory + executor + rug stage (Base Sepolia), reactive (Lasna), fund both
-#   ./scripts/phase3-testnet.sh run [SYM]      # one staged rug: launch, insiders buy, you watch, 2 dump stages
-#   ./scripts/phase3-testnet.sh prepare|dump1|dump2|sweep   # manual test with your own browser wallet
-#   ./scripts/phase3-testnet.sh loops          # record Exited loops into deployments/loops.csv + median/p90
-#   ./scripts/phase3-testnet.sh fund 0.3       # top up the reactive contract + pay its debt
-#   ./scripts/phase3-testnet.sh status         # balances + reactive debt
+#   ./scripts/rehearsal.sh cost           # estimate Lasna deploy cost, show balances (no txs)
+#   ./scripts/rehearsal.sh deploy         # factory + executor + rug stage (Base Sepolia), reactive (Lasna), fund both
+#   ./scripts/rehearsal.sh run [SYM]      # one staged rug: launch, insiders buy, you watch, 2 dump stages
+#   ./scripts/rehearsal.sh prepare|dump1|dump2|sweep   # manual test with your own browser wallet
+#   ./scripts/rehearsal.sh loops          # record Exited loops into deployments/loops.csv + median/p90
+#   ./scripts/rehearsal.sh fund 0.3       # top up the reactive contract + pay its debt
+#   ./scripts/rehearsal.sh status         # balances + reactive debt
 # Testnet only. Reads PRIVATE_KEY from .env and never prints it.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
@@ -26,7 +26,7 @@ PROXY=0x476F44b11F5C942c58f4c8E3d0300E5710743585      # Base Sepolia callback pr
 NO_V4=0x000000000000000000000000000000000000dEaD      # rehearsal tokens never graduate
 PRICE=1000000                                         # wei per 1e18 tokens (whole supply = 0.001 ETH)
 ME=$($CAST wallet address --private-key "$PRIVATE_KEY")
-OUT=deployments/testnet/phase3.env
+OUT=deployments/testnet/rugtell.env
 CSV=deployments/loops.csv
 
 create() { # rpc contract args... → prints deployed address
@@ -99,7 +99,7 @@ case "${1:-}" in
     echo "== stage 3: the big dump (5%) — you are already out =="
     echo "stage3 tx  $(base $STAGE 'dump(uint256,uint256)' 4 500)"
     echo "sweep tx   $(base $STAGE 'sweep()')   (testnet ETH back to you)"
-    echo "$SYM,$TOKEN,$CURVE,$S2" >> deployments/testnet/phase3-runs.csv
+    echo "$SYM,$TOKEN,$CURVE,$S2" >> deployments/testnet/rehearsal-runs.csv
     ;;
   # ── Manual test with YOUR browser wallet: prepare → (you protect in the web app) → dump1 → dump2 → sweep ──
   prepare)
@@ -109,7 +109,7 @@ case "${1:-}" in
     echo "buy tx     $(base $STAGE 'insidersBuy()' --value 0.0003ether)   (insiders take 30%)"
     TOKEN=$($CAST call $STAGE 'token()(address)' --rpc-url $BASE_RPC)
     CURVE=$($CAST call $STAGE 'curve()(address)' --rpc-url $BASE_RPC)
-    printf "TOKEN=%s\nCURVE=%s\n" $TOKEN $CURVE | tee deployments/testnet/live-test.env
+    printf "TOKEN=%s\nCURVE=%s\n" $TOKEN $CURVE | tee .live-test.env
     echo "→ Paste $TOKEN into the web app (Protect), get test tokens, start watching."
     ;;
   dump1)
@@ -130,9 +130,10 @@ case "${1:-}" in
     TO=$($CAST block-number --rpc-url $LOGS_RPC); FROM=${2:-$((TO - 40000))}
     EXITED=$($CAST keccak "Exited(address,address,uint256,uint256,uint8,uint256,bool)")
     [ -f $CSV ] || echo "network,origin_tx,callback_tx,origin_ms,callback_ms,delta_ms" > $CSV
-    ms() { local r; r=$($CAST receipt $1 --rpc-url $BASE_RPC --json)
-      local v; v=$(echo "$r" | jq -r '.logs[-1].blockTimestampMs // empty')
-      [ -n "$v" ] && printf "%d" $v || echo $(( $($CAST block $(echo "$r" | jq -r .blockNumber) -f timestamp --rpc-url $BASE_RPC) * 1000 )); }
+    ms() { # block timestamp in ms (Base Sepolia blocks carry timestampMs)
+      local bn; bn=$($CAST receipt $1 blockNumber --rpc-url $BASE_RPC </dev/null)
+      local v; v=$($CAST rpc eth_getBlockByNumber $(printf '0x%x' $bn) false --rpc-url $BASE_RPC </dev/null | jq -r '.timestampMs // empty')
+      [ -n "$v" ] && printf "%d" $v || echo $(( $($CAST block $bn -f timestamp --rpc-url $BASE_RPC </dev/null) * 1000 )); }
     # Base Sepolia public RPC caps getLogs ranges → walk in 9k-block chunks
     for ((f=FROM; f<=TO; f+=9000)); do t=$((f+8999)); [ $t -gt $TO ] && t=$TO
       $CAST logs --rpc-url $LOGS_RPC --from-block $f --to-block $t --address $EXECUTOR $EXITED --json | jq -r '.[] | "\(.transactionHash) \(.data)"'

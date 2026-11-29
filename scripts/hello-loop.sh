@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Phase 1 — testnet hello loop: Base Sepolia (origin + callback) <-> Reactive Lasna (reactive).
+# Hello loop (Phase 1) — testnet: Base Sepolia (origin + callback) <-> Reactive Lasna (reactive).
 # Usage (run from repo root):
-#   ./scripts/phase1-testnet.sh balances       # show balances, no txs
-#   ./scripts/phase1-testnet.sh faucet 0.5     # swap 0.5 Base Sepolia ETH -> 50 lREACT (max 5 ETH per tx!)
-#   ./scripts/phase1-testnet.sh deploy         # deploy PingOrigin, PingCallback, PingReactive
-#   ./scripts/phase1-testnet.sh ping [n]       # send n pings (default 1)
-#   ./scripts/phase1-testnet.sh watch <addr>   # ask reactive contract to subscribe to a new origin (dynamic sub test)
+#   ./scripts/hello-loop.sh balances       # show balances, no txs
+#   ./scripts/hello-loop.sh faucet 0.5     # swap 0.5 Base Sepolia ETH -> 50 lREACT (max 5 ETH per tx!)
+#   ./scripts/hello-loop.sh deploy         # deploy PingOrigin, PingCallback, PingReactive
+#   ./scripts/hello-loop.sh ping [n]       # send n pings (default 1)
+#   ./scripts/hello-loop.sh watch <addr>   # ask reactive contract to subscribe to a new origin (dynamic sub test)
 # Reads PRIVATE_KEY from .env. Never prints it.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
@@ -22,7 +22,7 @@ BASE_CHAIN=84532
 PROXY=0x476F44b11F5C942c58f4c8E3d0300E5710743585          # Base Sepolia callback proxy
 FAUCET=0x2afaFD298b23b62760711756088F75B7409f5967         # Base Sepolia -> lREACT faucet (1 ETH = 100 lREACT)
 ME=$($CAST wallet address --private-key "$PRIVATE_KEY")
-OUT=deployments/testnet/phase1.env
+OUT=deployments/testnet/hello-loop.env
 mkdir -p deployments
 
 create() { # rpc contract args... ; prints deployed address

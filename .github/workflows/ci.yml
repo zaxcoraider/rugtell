@@ -9,7 +9,7 @@ on:
 
 jobs:
   check:
-    name: Foundry project
+    name: Contracts
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,3 +36,28 @@ jobs:
 
       - name: Run Forge tests
         run: forge test -vvv --no-match-path "test/fork/*"
+
+  web:
+    name: Web app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type-check and build
+        run: npm run build

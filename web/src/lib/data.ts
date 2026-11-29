@@ -196,7 +196,8 @@ export async function loadStats(): Promise<Stats> {
   const timed = await withDelta(exits.slice(-25))
   const d = timed.map((r) => r.deltaMs).filter((x): x is number => x !== undefined).sort((a, b) => a - b)
   const q = (p: number) => (d.length ? d[Math.min(d.length - 1, Math.ceil(d.length * p) - 1)] : null)
-  return { watches: created.length, exits: exits.length, medianMs: q(0.5), p90Ms: q(0.9) }
+  const median = d.length ? (d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2) : null
+  return { watches: created.length, exits: exits.length, medianMs: median, p90Ms: q(0.9) }
 }
 
 export type FeedRow = ExitRow & { symbol: string }

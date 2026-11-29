@@ -47,7 +47,7 @@ export default function Home() {
           </motion.div>
           <motion.p variants={rise} className="proof">
             {!NET.live ? (
-              <>Live on testnet now: median 1.2 s over 12 staged rugs. Mainnet numbers appear here after launch.</>
+              <>Live on testnet now: median 1.3 s over 12 staged rugs. Mainnet numbers appear here after launch.</>
             ) : s ? (
               <>
                 <b>{s.exits}</b> exits fired, median <b>{median === null ? '—' : `${(median / 1000).toFixed(1)} s`}</b>, p90{' '}

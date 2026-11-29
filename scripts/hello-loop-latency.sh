@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Measures full-loop latency for Phase 1 pings: origin tx (Base Sepolia) -> Pong callback (Base Sepolia).
-# Usage: ./scripts/latency.sh [from_block]
+# Measures full-loop latency for the hello-loop pings: origin tx (Base Sepolia) -> Pong callback (Base Sepolia).
+# Usage: ./scripts/hello-loop-latency.sh [from_block]
 # Appends rows to deployments/loops.csv and prints median / p90 / max (milliseconds).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-. deployments/testnet/phase1.env
+. deployments/testnet/hello-loop.env
 CAST=~/.foundry/bin/cast
 RPC=${BASE_SEPOLIA_RPC:-https://sepolia.base.org}            # receipts (has blockTimestampMs)
 LOGS_RPC=${BASE_SEPOLIA_LOGS_RPC:-https://base-sepolia-rpc.publicnode.com}  # getLogs (wider range)

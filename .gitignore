@@ -22,3 +22,6 @@ dist/
 .DS_Store
 .idea/
 *.swp
+
+# scratch from the manual wallet test
+.live-test.env
