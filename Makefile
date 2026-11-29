@@ -2,7 +2,7 @@
 FORGE := $(HOME)/.foundry/bin/forge
 
 .PHONY: help build test fork-test fmt fmt-check clean coverage gas \
-        p1-balances p1-faucet p1-deploy p1-ping
+        p1-balances p1-faucet p1-deploy p1-ping p3-cost p3-deploy p3-run p3-loops p3-status
 
 help:            ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -33,3 +33,15 @@ p1-deploy:       ## Deploy ping contracts
 	./scripts/phase1-testnet.sh deploy
 p1-ping:         ## Send N pings (make p1-ping N=10)
 	./scripts/phase1-testnet.sh ping $(N)
+
+# ── Phase 3: testnet rehearsal (staged rug, Base Sepolia <-> Lasna) ──
+p3-cost:         ## Estimate Lasna deploy cost + balances
+	./scripts/phase3-testnet.sh cost
+p3-deploy:       ## Deploy rehearsal kit + executor + reactive, fund both
+	./scripts/phase3-testnet.sh deploy
+p3-run:          ## One staged rug (make p3-run SYM=RUG1)
+	./scripts/phase3-testnet.sh run $(SYM)
+p3-loops:        ## Record exit loops + median/p90
+	./scripts/phase3-testnet.sh loops
+p3-status:       ## Balances + debts
+	./scripts/phase3-testnet.sh status
