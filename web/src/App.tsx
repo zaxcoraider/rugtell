@@ -34,11 +34,15 @@ function Header() {
 }
 
 function Logo() {
-  // an eye: the "tell"
+  // the mark: a playing card with an eye — the "tell" (see /brand)
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-      <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" strokeWidth="2" />
-      <circle cx="12" cy="12" r="3.2" fill="#F2B544" />
+    <svg width="20" height="26" viewBox="109 65 294 382" aria-hidden>
+      <g transform="rotate(-8 256 256)">
+        <rect x="136" y="84" width="240" height="344" rx="36" fill="#ECEDEF" />
+        <path d="M160 262C200 202 232 186 256 186S312 202 352 262C312 322 280 338 256 338S200 322 160 262Z" fill="#0E0F12" />
+        <circle cx="256" cy="262" r="38" fill="#F2B544" />
+        <circle cx="178" cy="128" r="14" fill="#F2B544" />
+      </g>
     </svg>
   )
 }
