@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { isAddress, maxUint256, getAddress, parseEther, type Hex } from 'viem'
 import { NET } from '../config'
@@ -51,6 +51,14 @@ export default function Protect() {
     }
   }
 
+  // re-read balance/allowance when the wallet connects or switches account
+  const loadedToken = d?.info.token
+  useEffect(() => {
+    if (!account || !loadedToken || !d) return
+    loadToken(loadedToken, d.launch.curve, account).then((info) => setD((cur) => (cur && cur.info.token === info.token ? { ...cur, info } : cur)), () => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, loadedToken])
+
   function minOutPerToken(): bigint | null {
     if (!d) return null
     if (d.info.price !== null) return (d.info.price * BigInt(floorPct)) / 100n
@@ -69,7 +77,12 @@ export default function Protect() {
       if (!w) return
       const [me] = await w.getAddresses()
       const balance = await origin.readContract({ address: d.info.token, abi: erc20Abi, functionName: 'balanceOf', args: [me] })
-      if (balance === 0n) return setErr(`This wallet holds no ${d.info.symbol}. Buy first, then protect.`)
+      if (balance === 0n)
+        return setErr(
+          NET.key === 'testnet'
+            ? `This wallet holds no ${d.info.symbol} yet. Click “Get test tokens” in the token card above first.`
+            : `This wallet holds no ${d.info.symbol}. Buy first, then protect.`,
+        )
 
       const want = unlimited ? maxUint256 : balance
       const allowance = await origin.readContract({ address: d.info.token, abi: erc20Abi, functionName: 'allowance', args: [me, NET.executor] })
@@ -274,9 +287,15 @@ export default function Protect() {
               </p>
             )}
 
+            {NET.key === 'testnet' && account && d.info.balance === 0n ? (
+              <button className="btn btn-primary big" disabled={buying} onClick={getTestTokens}>
+                {buying ? 'Buying test tokens…' : 'Step 0 · Get test tokens first'}
+              </button>
+            ) : (
             <button className="btn btn-primary big" disabled={step !== 'rule' || !NET.live} onClick={go}>
               {step === 'approving' ? '1 of 2 · Approve in your wallet…' : step === 'watching' ? '2 of 2 · Start watching in your wallet…' : 'Approve & start watching'}
             </button>
+            )}
           </Card>
         </>
       )}
