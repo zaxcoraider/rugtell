@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { NET } from '../config'
 import { executorAbi } from '../abi'
-import { fmtAmount, origin, pct, plainError } from '../lib/chain'
+import { fmtAmount, origin, pct, plainError, reactiveAddrUrl } from '../lib/chain'
 import { loadMyWatches, withDelta, type WatchRow } from '../lib/data'
 import { useWallet } from '../wallet'
 import { Addr, Card, ErrorBox, Loading, Pill, TriggerBar } from '../ui'
@@ -110,7 +110,7 @@ export default function Watches() {
                   <span className="t-dot red" /> Insider sale <Addr a={w.exit.triggerTx} tx />
                 </li>
                 <li>
-                  <span className="t-dot amber" /> Reactive decision <Addr a={NET.reactiveContract} label="on Reactive" />
+                  <span className="t-dot amber" /> Reactive decision <Addr a={NET.reactiveContract} label={`on ${NET.reactive.name}`} href={reactiveAddrUrl(NET.reactiveContract)} />
                 </li>
                 <li>
                   <span className="t-dot green" /> Your sale <Addr a={w.exit.callbackTx} tx />

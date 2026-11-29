@@ -1,5 +1,6 @@
 import { NET } from '../config'
 import { Addr, Card } from '../ui'
+import { reactiveAddrUrl } from '../lib/chain'
 
 export default function Limits() {
   return (
@@ -43,7 +44,7 @@ export default function Limits() {
         <p className="small">
           Seller on {NET.origin.name}: <Addr a={NET.executor} />
           <br />
-          Watcher on {NET.reactive.name}: <span className="mono">{NET.reactiveContract}</span>
+          Watcher on {NET.reactive.name}: <Addr a={NET.reactiveContract} href={reactiveAddrUrl(NET.reactiveContract)} />
         </p>
       </Card>
     </div>

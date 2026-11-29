@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { addrUrl, short, txUrl } from './lib/chain'
 
-export function Addr({ a, tx, label }: { a: string; tx?: boolean; label?: string }) {
+export function Addr({ a, tx, label, href }: { a: string; tx?: boolean; label?: string; href?: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <span className="addr mono">
-      <a href={tx ? txUrl(a) : addrUrl(a)} target="_blank" rel="noreferrer">
+      <a href={href ?? (tx ? txUrl(a) : addrUrl(a))} target="_blank" rel="noreferrer">
         {label ?? short(a)}
       </a>
       <button
