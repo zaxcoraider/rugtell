@@ -17,7 +17,7 @@
 - [ ] Read GitHub of the 2–3 closest builds (AlphaNexus + 1–2 stop-loss builds) to avoid copying and to learn.
 - [ ] Check the name "Rugtell" on X.
 - [x] Install/update Foundry, Node 20+, create the repo `rugtell` (private for now), `.gitignore`, `.env.example`.
-- [ ] Create a fresh deploy wallet (user does it, key goes in `.env` only).
+- [x] Create a fresh deploy wallet (user does it, key goes in `.env` only).
 
 **Done when:** all ❓ in `architecture.md §10` have answers written into `../notes/memory.md` (private).
 
@@ -79,7 +79,7 @@
 ## Phase 5 — Web app + real users (Dec 2–4)
 **Goal:** friends using it on real tokens.
 
-- [ ] Web app (see `design.md`): Protect flow, My watches, Exit history, insider list view.
+- [x] Web app (see `design.md`): Protect flow, My watches, Exit history, insider list view.
 - [ ] Deploy the site (Vercel / GitHub Pages).
 - [ ] 1-minute "how to use" guide.
 - [ ] Onboard ≥ 3 friends (goal 5) with real watches on Robinhood memecoins. Collect a short quote from each.
