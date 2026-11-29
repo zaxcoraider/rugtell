@@ -45,3 +45,9 @@ p3-loops:        ## Record exit loops + median/p90
 	./scripts/phase3-testnet.sh loops
 p3-status:       ## Balances + debts
 	./scripts/phase3-testnet.sh status
+
+# ── Web app ──
+web-dev:         ## Run the web app locally (http://localhost:5173)
+	cd web && npm run dev
+web-build:       ## Build the web app into web/dist
+	cd web && npm run build

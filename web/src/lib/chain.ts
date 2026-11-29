@@ -1,0 +1,135 @@
+import {
+  createPublicClient,
+  createWalletClient,
+  custom,
+  http,
+  numberToHex,
+  type AbiEvent,
+  type Address,
+  type GetLogsReturnType,
+  type Hex,
+  type WalletClient,
+} from 'viem'
+import { NET } from '../config'
+
+export const origin = createPublicClient({ chain: NET.origin, transport: http() })
+export const logsClient = createPublicClient({ chain: NET.origin, transport: http(NET.logsRpc) })
+export const reactive = createPublicClient({ chain: NET.reactive, transport: http() })
+
+type Eip1193 = { request(args: { method: string; params?: unknown[] }): Promise<unknown>; on?(e: string, f: (...a: unknown[]) => void): void }
+declare global {
+  interface Window {
+    ethereum?: Eip1193
+  }
+}
+
+export const hasWallet = () => typeof window !== 'undefined' && !!window.ethereum
+
+export async function connectWallet(): Promise<{ wallet: WalletClient; account: Address }> {
+  if (!window.ethereum) throw new Error('NO_WALLET')
+  const [account] = (await window.ethereum.request({ method: 'eth_requestAccounts' })) as Address[]
+  await ensureChain()
+  const wallet = createWalletClient({ account, chain: NET.origin, transport: custom(window.ethereum) })
+  return { wallet, account }
+}
+
+/** Ask the wallet to switch to the origin chain, adding it first if the wallet doesn't know it. */
+export async function ensureChain() {
+  const eth = window.ethereum!
+  const want = numberToHex(NET.origin.id)
+  if ((await eth.request({ method: 'eth_chainId' })) === want) return
+  try {
+    await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: want }] })
+  } catch (e) {
+    if ((e as { code?: number }).code !== 4902) throw e
+    await eth.request({
+      method: 'wallet_addEthereumChain',
+      params: [
+        {
+          chainId: want,
+          chainName: NET.origin.name,
+          nativeCurrency: NET.origin.nativeCurrency,
+          rpcUrls: NET.origin.rpcUrls.default.http,
+          blockExplorerUrls: [NET.explorer],
+        },
+      ],
+    })
+  }
+}
+
+/** getLogs over a wide range, newest chunk first, in chunks the public RPC accepts. */
+export async function scanLogs<E extends AbiEvent>(opts: {
+  address: Address
+  event: E
+  args?: Record<string, unknown>
+  from?: bigint
+  to?: bigint
+  stopAfter?: number
+}): Promise<GetLogsReturnType<E>> {
+  const to = opts.to ?? (await logsClient.getBlockNumber())
+  const from = opts.from ?? NET.fromBlock
+  const out: GetLogsReturnType<E>[number][] = []
+  for (let hi = to; hi >= from; hi -= NET.logChunk) {
+    const lo = hi - NET.logChunk + 1n > from ? hi - NET.logChunk + 1n : from
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const logs = (await logsClient.getLogs({ address: opts.address, event: opts.event, args: opts.args as any, fromBlock: lo, toBlock: hi })) as GetLogsReturnType<E>
+    out.unshift(...logs)
+    if (opts.stopAfter && out.length >= opts.stopAfter) break
+    if (lo === from) break
+  }
+  return out as GetLogsReturnType<E>
+}
+
+/** Raw-topic getLogs (for Pons events whose names we don't know). */
+export async function scanRaw(address: Address, topics: (Hex | null)[], from: bigint, to: bigint) {
+  return logsClient.request({
+    method: 'eth_getLogs',
+    params: [{ address, topics, fromBlock: numberToHex(from), toBlock: numberToHex(to) }],
+  }) as Promise<{ topics: Hex[]; blockNumber: Hex; transactionHash: Hex; data: Hex }[]>
+}
+
+/** Block timestamp in ms (uses the ms field where the chain provides it). */
+const tsCache = new Map<Hex, number>()
+export async function txTimeMs(hash: Hex): Promise<number> {
+  const hit = tsCache.get(hash)
+  if (hit) return hit
+  const r = await origin.getTransactionReceipt({ hash })
+  const b = await origin.getBlock({ blockNumber: r.blockNumber })
+  const ms = (b as unknown as { timestampMs?: Hex }).timestampMs
+  const v = ms ? Number(BigInt(ms)) : Number(b.timestamp) * 1000
+  tsCache.set(hash, v)
+  return v
+}
+
+// ── formatting ──────────────────────────────────────────────────────────────────
+
+export const short = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '')
+export const txUrl = (h: string) => `${NET.explorer}/tx/${h}`
+export const addrUrl = (a: string) => `${NET.explorer}/address/${a}`
+export const reactiveAddrUrl = (a: string) => `${NET.reactiveExplorer}/address/${a}`
+
+export function pct(bps: number, digits = 2) {
+  return `${(bps / 100).toFixed(digits).replace(/\.?0+$/, '')}%`
+}
+
+export function fmtAmount(v: bigint, decimals = 18, digits = 4) {
+  const s = Number(v) / 10 ** decimals
+  if (s === 0) return '0'
+  if (s >= 1e9) return `${(s / 1e9).toFixed(2)}B`
+  if (s >= 1e6) return `${(s / 1e6).toFixed(2)}M`
+  if (s >= 1e3) return `${(s / 1e3).toFixed(2)}K`
+  if (s < 10 ** -digits) return `<${10 ** -digits}`
+  return s.toFixed(digits).replace(/\.?0+$/, '')
+}
+
+/** Wallet / RPC errors in plain English. */
+export function plainError(e: unknown): string {
+  const msg = String((e as { shortMessage?: string; message?: string })?.shortMessage ?? (e as Error)?.message ?? e)
+  if (msg === 'NO_WALLET') return 'No wallet found. Open this page in your wallet app’s browser (MetaMask, Rabby, Coinbase Wallet).'
+  if (/reject|denied|4001/i.test(msg)) return 'You rejected it in your wallet. Nothing happened.'
+  if (/insufficient funds/i.test(msg)) return `Not enough ${NET.origin.nativeCurrency.symbol} for gas.`
+  if (/BadCurve/i.test(msg)) return `That curve doesn’t belong to this token on ${NET.launchpad}.`
+  if (/NotNativeQuote/i.test(msg)) return 'This token trades against a non-ETH quote. Rugtell supports ETH-quoted tokens only for now.'
+  if (/BadTrigger/i.test(msg)) return 'Trigger must be between 0.01% and 50%.'
+  return msg.length > 200 ? msg.slice(0, 200) + '…' : msg
+}
