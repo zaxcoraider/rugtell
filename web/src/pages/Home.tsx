@@ -12,6 +12,12 @@ export default function Home() {
   const [s, setS] = useState<Stats>()
   const [feed, setFeed] = useState<FeedRow[]>()
   useEffect(() => {
+    if (!NET.live) {
+      // mainnet contracts not deployed yet: nothing to read
+      setS({ watches: 0, exits: 0, medianMs: null, p90Ms: null })
+      setFeed([])
+      return
+    }
     loadStats().then(setS, () => setS({ watches: 0, exits: 0, medianMs: null, p90Ms: null }))
     loadRecentExits(6).then(setFeed, () => setFeed([]))
   }, [])
@@ -40,7 +46,9 @@ export default function Home() {
             </a>
           </motion.div>
           <motion.p variants={rise} className="proof">
-            {s ? (
+            {!NET.live ? (
+              <>Live on testnet now: median 1.2 s over 12 staged rugs. Mainnet numbers appear here after launch.</>
+            ) : s ? (
               <>
                 <b>{s.exits}</b> exits fired, median <b>{median === null ? '—' : `${(median / 1000).toFixed(1)} s`}</b>, p90{' '}
                 <b>{s.p90Ms === null ? '—' : `${(s.p90Ms / 1000).toFixed(1)} s`}</b>, read live from the chain
@@ -90,7 +98,7 @@ export default function Home() {
             ))}
           </div>
         )}
-        {feed?.length === 0 && <p className="muted">No exits yet. The first one shows up here.</p>}
+        {feed?.length === 0 && <p className="muted">{NET.live ? 'No exits yet. The first one shows up here.' : 'No mainnet exits yet. The first one shows up here after launch.'}</p>}
         {feed && feed.length > 0 && (
           <motion.ul className="feed-list" initial="hidden" animate="show" transition={{ staggerChildren: 0.06 }}>
             {feed.map((r) => (

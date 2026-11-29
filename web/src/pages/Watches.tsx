@@ -16,7 +16,7 @@ export default function Watches() {
   const [stale, setStale] = useState(false)
 
   const refresh = useCallback(async () => {
-    if (!account) return
+    if (!account || !NET.live) return
     try {
       const r = await loadMyWatches(account)
       const timed = await withDelta(r.flatMap((w) => (w.exit ? [w.exit] : [])))
@@ -56,6 +56,16 @@ export default function Watches() {
     }
   }
 
+  if (!NET.live)
+    return (
+      <div className="narrow">
+        <header className="page-head">
+          <h1>My watches</h1>
+          <p className="lead">Mainnet watches appear here after launch. Switch to Testnet in the header to see the rehearsal.</p>
+        </header>
+      </div>
+    )
+
   if (!account)
     return (
       <div className="narrow">
@@ -63,7 +73,7 @@ export default function Watches() {
           <h1>My watches</h1>
           <p className="lead">Connect the wallet you protected tokens with.</p>
         </header>
-        <button className="btn btn-primary big" onClick={connect}>
+        <button className="btn btn-primary big" onClick={() => connect()}>
           Connect wallet
         </button>
       </div>

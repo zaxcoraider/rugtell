@@ -84,7 +84,32 @@ export const NETWORKS: Record<Network['key'], Network> = {
   },
 }
 
-export const NET: Network = NETWORKS[(import.meta.env?.VITE_NETWORK as Network['key']) ?? 'testnet'] ?? NETWORKS.testnet
+const STORE_KEY = 'rugtell.network'
+function pickNetwork(): Network {
+  let saved: string | null = null
+  try {
+    saved = globalThis.localStorage?.getItem(STORE_KEY) ?? null
+  } catch {
+    /* storage blocked: fall back */
+  }
+  const key = (saved ?? import.meta.env?.VITE_NETWORK ?? 'testnet') as Network['key']
+  return NETWORKS[key] ?? NETWORKS.testnet
+}
+
+/** The network the app is using. Chosen by the header switch (saved in this browser). */
+export const NET: Network = pickNetwork()
+
+/** Switch network: saved in this browser, then a clean reload so every client and cache starts fresh. */
+export function setNetwork(key: Network['key']) {
+  if (key === NET.key) return
+  try {
+    localStorage.setItem(STORE_KEY, key)
+  } catch {
+    /* ignore */
+  }
+  location.hash = '#/'
+  location.reload()
+}
 
 export const SUPPLY = 10n ** 27n // Pons V2 fixed supply (1e9 × 1e18)
 export const CREATOR_DUST_BPS = 5 // creator sale ≥ 0.05% of supply → everyone exits

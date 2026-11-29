@@ -270,3 +270,50 @@ input:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 4px r
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ── header controls: network switch, wallet menu, wallet picker ────────────── */
+.netswitch { position: relative; display: inline-flex; padding: 3px; background: var(--ground); border: 1px solid var(--line); border-radius: 999px; }
+.netswitch button { position: relative; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; background: none; border: 0; color: var(--muted); padding: 0.35rem 0.8rem; border-radius: 999px; min-height: 32px; }
+.netswitch button:hover { color: var(--ink); }
+.netswitch button.on { color: var(--ink); }
+.net-thumb { position: absolute; inset: 0; border-radius: 999px; background: var(--raised-2); border: 1px solid #3a3e49; }
+.net-thumb.mainnet { background: #2a210e; border-color: #4a3a17; }
+.net-t { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; }
+.net-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.net-dot.testnet { background: #7aa7ff; }
+.net-dot.mainnet { background: var(--amber); }
+.top-inner .netswitch { margin-left: 0.25rem; }
+
+.wallet-menu { position: relative; }
+.acct { font: inherit; cursor: pointer; }
+.acct:hover { border-color: #3a3e49; }
+.acct svg { transition: transform 0.2s var(--ease); color: var(--muted); }
+.acct svg.flip { transform: rotate(180deg); }
+.btn-warn { background: #2a210e; border-color: #4a3a17; color: var(--amber); }
+.btn-warn:hover { background: #33280f; border-color: #5a4619; }
+.menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 240px; padding: 0.4rem; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; z-index: 30; transform-origin: top right; }
+.menu-head { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.7rem 0.65rem; border-bottom: 1px solid var(--line-soft); margin-bottom: 0.3rem; }
+.menu button, .menu a { font: inherit; font-size: 0.92rem; text-align: left; background: none; border: 0; color: var(--ink); padding: 0.6rem 0.7rem; border-radius: 9px; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.menu button:hover, .menu a:hover { background: var(--raised-2); text-decoration: none; }
+.menu .danger { color: #ff8a8a; }
+
+.overlay { position: fixed; inset: 0; z-index: 50; background: rgba(6, 7, 9, 0.66); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 1rem; }
+.picker { width: min(420px, 100%); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.3rem; display: flex; flex-direction: column; gap: 1rem; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9); }
+.picker-h { display: flex; justify-content: space-between; align-items: center; }
+.picker-h h2 { font-size: 1.3rem; }
+.icon-btn { background: none; border: 0; color: var(--muted); cursor: pointer; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+.icon-btn:hover { background: var(--raised-2); color: var(--ink); }
+.picker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.picker-list button { width: 100%; font: inherit; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 0.85rem; padding: 0.75rem 0.85rem; background: var(--ground); border: 1px solid var(--line); border-radius: 14px; color: var(--ink); cursor: pointer; text-align: left; font-weight: 700; transition: border-color 0.2s, transform 0.15s var(--ease); }
+.picker-list button:hover { border-color: var(--amber); }
+.picker-list button:active { transform: scale(0.99); }
+.picker-list img { border-radius: 8px; }
+.wallet-fallback { width: 32px; height: 32px; border-radius: 8px; background: var(--raised-2); }
+.banner.main { color: var(--ink); background: #1d170b; }
+
+@media (max-width: 760px) {
+  .top-inner { flex-wrap: wrap; gap: 0.75rem 1rem; }
+  .nav { order: 3; width: 100%; margin-left: 0; }
+  .nav-underline { bottom: -0.45rem; }
+  .netswitch { margin-left: auto !important; }
+}

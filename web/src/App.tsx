@@ -1,15 +1,15 @@
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { NET } from './config'
-import { short } from './lib/chain'
 import { useWallet, WalletProvider } from './wallet'
 import Home from './pages/Home'
 import Protect from './pages/Protect'
 import Watches from './pages/Watches'
 import Limits from './pages/Limits'
+import { NetworkSwitch, WalletButton, WalletPicker } from './components/HeaderControls'
 
 function Header() {
-  const { account, connect, error } = useWallet()
+  const { error } = useWallet()
   return (
     <>
       <header className="top">
@@ -32,19 +32,16 @@ function Header() {
               </NavLink>
             ))}
           </nav>
-          {account ? (
-            <span className="acct mono">
-              <span className="acct-dot" />
-              {short(account)}
-            </span>
-          ) : (
-            <button className="btn btn-small" onClick={connect}>
-              Connect wallet
-            </button>
-          )}
+          <NetworkSwitch />
+          <WalletButton />
         </div>
       </header>
       {NET.key === 'testnet' && <div className="banner">Testnet rehearsal on {NET.label}. No real money moves.</div>}
+      {!NET.live && (
+        <div className="banner main">
+          Mainnet launch is next. You can already check any {NET.launchpad} token and its insiders. Protecting opens when the contracts go live.
+        </div>
+      )}
       {error && <div className="banner red">{error}</div>}
     </>
   )
@@ -78,6 +75,7 @@ export default function App() {
       <HashRouter>
         <Header />
         <Pages />
+        <WalletPicker />
         <footer className="foot">
           <img src="./wordmark.svg" alt="rugtell." height="18" />
           <span className="muted">Out on the first tell. Not audited: use only what you can afford to lose.</span>

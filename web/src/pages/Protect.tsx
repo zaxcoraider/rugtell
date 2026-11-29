@@ -174,7 +174,6 @@ export default function Protect() {
         <h1>Protect a token</h1>
         <p className="lead">Paste a {NET.launchpad} token. You’ll see who the insiders are before you commit to anything.</p>
       </header>
-      {!NET.live && <p className="error">Mainnet contracts aren’t deployed yet.</p>}
       <form
         className={`search ${loading ? 'is-loading' : ''}`}
         onSubmit={(e) => {
@@ -235,7 +234,7 @@ export default function Protect() {
               <div className="risk">
                 <div>
                   <p className={`risk-num ${insiderBps > 2000 ? 'red' : ''}`}>{pct(insiderBps, 1)}</p>
-                  <p className="muted">of the supply sits with {d.insiders.length} insider wallets</p>
+                  <p className="muted">of the supply sits with {d.insiders.length} insider {d.insiders.length === 1 ? 'wallet' : 'wallets'}</p>
                 </div>
                 {exemptCount > 2 ? (
                   <p className="flag">
@@ -243,7 +242,7 @@ export default function Protect() {
                     The creator let {exemptCount} wallets skip the snipe tax. That’s how coordinated dumps start.
                   </p>
                 ) : (
-                  <p className="muted small">{exemptCount} wallets skipped the snipe tax at launch.</p>
+                  <p className="muted small">{exemptCount === 0 ? 'No wallets' : exemptCount === 1 ? '1 wallet' : `${exemptCount} wallets`} skipped the snipe tax at launch.</p>
                 )}
               </div>
               <motion.ul className="ledger" initial="hidden" animate="show" transition={{ staggerChildren: 0.05, delayChildren: 0.15 }}>
@@ -306,7 +305,7 @@ export default function Protect() {
                 <button className={`btn btn-primary big wide ${busy ? 'is-busy' : ''}`} disabled={step !== 'rule' || !NET.live} onClick={go}>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }}>
-                      {step === 'approving' ? 'Step 1 of 2: approve in your wallet' : step === 'watching' ? 'Step 2 of 2: confirm the watch' : 'Approve and start watching'}
+                      {!NET.live ? 'Protecting opens at mainnet launch' : step === 'approving' ? 'Step 1 of 2: approve in your wallet' : step === 'watching' ? 'Step 2 of 2: confirm the watch' : 'Approve and start watching'}
                     </motion.span>
                   </AnimatePresence>
                 </button>

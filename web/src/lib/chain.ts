@@ -18,26 +18,26 @@ export const origin = createPublicClient({ chain: NET.origin, transport: rpc() }
 export const logsClient = createPublicClient({ chain: NET.origin, transport: rpc(NET.logsRpc) })
 export const reactive = createPublicClient({ chain: NET.reactive, transport: rpc() })
 
-type Eip1193 = { request(args: { method: string; params?: unknown[] }): Promise<unknown>; on?(e: string, f: (...a: unknown[]) => void): void }
+export type Eip1193 = {
+  request(args: { method: string; params?: unknown[] }): Promise<unknown>
+  on?(e: string, f: (...a: never[]) => void): void
+  removeListener?(e: string, f: (...a: never[]) => void): void
+}
 declare global {
   interface Window {
     ethereum?: Eip1193
   }
 }
 
-export const hasWallet = () => typeof window !== 'undefined' && !!window.ethereum
-
-export async function connectWallet(): Promise<{ wallet: WalletClient; account: Address }> {
-  if (!window.ethereum) throw new Error('NO_WALLET')
-  const [account] = (await window.ethereum.request({ method: 'eth_requestAccounts' })) as Address[]
-  await ensureChain()
-  const wallet = createWalletClient({ account, chain: NET.origin, transport: custom(window.ethereum) })
+export async function connectWallet(eth: Eip1193): Promise<{ wallet: WalletClient; account: Address }> {
+  const [account] = (await eth.request({ method: 'eth_requestAccounts' })) as Address[]
+  await ensureChain(eth)
+  const wallet = createWalletClient({ account, chain: NET.origin, transport: custom(eth) })
   return { wallet, account }
 }
 
-/** Ask the wallet to switch to the origin chain, adding it first if the wallet doesn't know it. */
-export async function ensureChain() {
-  const eth = window.ethereum!
+/** Ask the wallet to switch to the app's chain, adding it first if the wallet doesn't know it. */
+export async function ensureChain(eth: Eip1193) {
   const want = numberToHex(NET.origin.id)
   if ((await eth.request({ method: 'eth_chainId' })) === want) return
   try {
