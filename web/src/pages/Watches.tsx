@@ -12,6 +12,7 @@ export default function Watches() {
   const [rows, setRows] = useState<WatchRow[]>()
   const [err, setErr] = useState<string>()
   const [busy, setBusy] = useState<string>()
+  const [stale, setStale] = useState(false)
 
   const refresh = useCallback(async () => {
     if (!account) return
@@ -19,8 +20,15 @@ export default function Watches() {
       const r = await loadMyWatches(account)
       const timed = await withDelta(r.flatMap((w) => (w.exit ? [w.exit] : [])))
       setRows(r.map((w) => ({ ...w, exit: timed.find((t) => t.callbackTx === w.exit?.callbackTx) ?? w.exit })))
+      setStale(false)
+      setErr(undefined)
     } catch (e) {
-      setErr(plainError(e))
+      // a failed background refresh keeps the last good data; only a failed FIRST load is an error
+      setRows((cur) => {
+        if (!cur) setErr(`Couldn’t load your watches (${plainError(e)}). Retrying…`)
+        else setStale(true)
+        return cur
+      })
     }
   }, [account])
 
@@ -61,6 +69,7 @@ export default function Watches() {
     <div className="narrow">
       <h2>My watches</h2>
       <ErrorBox msg={err} />
+      {stale && <p className="muted small">Network is slow — showing the last update, retrying…</p>}
       {!rows && <Loading what="your watches" />}
       {rows?.length === 0 && (
         <p className="muted">

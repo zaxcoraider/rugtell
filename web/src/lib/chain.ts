@@ -12,9 +12,11 @@ import {
 } from 'viem'
 import { NET } from '../config'
 
-export const origin = createPublicClient({ chain: NET.origin, transport: http() })
-export const logsClient = createPublicClient({ chain: NET.origin, transport: http(NET.logsRpc) })
-export const reactive = createPublicClient({ chain: NET.reactive, transport: http() })
+// batch: many reads → one HTTP request (free public RPCs rate-limit hard); retries with backoff
+const rpc = (url?: string) => http(url, { batch: { wait: 20 }, retryCount: 4, retryDelay: 400 })
+export const origin = createPublicClient({ chain: NET.origin, transport: rpc() })
+export const logsClient = createPublicClient({ chain: NET.origin, transport: rpc(NET.logsRpc) })
+export const reactive = createPublicClient({ chain: NET.reactive, transport: rpc() })
 
 type Eip1193 = { request(args: { method: string; params?: unknown[] }): Promise<unknown>; on?(e: string, f: (...a: unknown[]) => void): void }
 declare global {
