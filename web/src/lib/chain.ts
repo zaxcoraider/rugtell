@@ -41,7 +41,9 @@ export async function ensureChain() {
   try {
     await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: want }] })
   } catch (e) {
-    if ((e as { code?: number }).code !== 4902) throw e
+    // Wallets report "unknown chain" differently (4902, -32603 wrapping 4902, or just a message),
+    // so add the chain on any failure except the user pressing reject.
+    if ((e as { code?: number }).code === 4001) throw e
     await eth.request({
       method: 'wallet_addEthereumChain',
       params: [
@@ -54,6 +56,8 @@ export async function ensureChain() {
         },
       ],
     })
+    if ((await eth.request({ method: 'eth_chainId' })) !== want)
+      await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: want }] })
   }
 }
 

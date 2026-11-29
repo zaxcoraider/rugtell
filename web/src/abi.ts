@@ -19,6 +19,7 @@ export const curveAbi = parseAbi([
   'function graduated() view returns (bool)',
   'function isNativeQuote() view returns (bool)',
   'function price() view returns (uint256)', // rehearsal curve only
+  'function buy(address recipient) payable returns (uint256)', // rehearsal curve only (testnet "get test tokens")
   'function getReserves() view returns (uint256 quoteReserve, uint256 tokenReserve)', // Pons V2 curve (verified 2026-11-29)
 ])
 

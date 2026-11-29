@@ -4,6 +4,7 @@
 #   ./scripts/phase3-testnet.sh cost           # estimate Lasna deploy cost, show balances (no txs)
 #   ./scripts/phase3-testnet.sh deploy         # factory + executor + rug stage (Base Sepolia), reactive (Lasna), fund both
 #   ./scripts/phase3-testnet.sh run [SYM]      # one staged rug: launch, insiders buy, you watch, 2 dump stages
+#   ./scripts/phase3-testnet.sh prepare|dump1|dump2|sweep   # manual test with your own browser wallet
 #   ./scripts/phase3-testnet.sh loops          # record Exited loops into deployments/loops.csv + median/p90
 #   ./scripts/phase3-testnet.sh fund 0.3       # top up the reactive contract + pay its debt
 #   ./scripts/phase3-testnet.sh status         # balances + reactive debt
@@ -99,6 +100,30 @@ case "${1:-}" in
     echo "stage3 tx  $(base $STAGE 'dump(uint256,uint256)' 4 500)"
     echo "sweep tx   $(base $STAGE 'sweep()')   (testnet ETH back to you)"
     echo "$SYM,$TOKEN,$CURVE,$S2" >> deployments/testnet/phase3-runs.csv
+    ;;
+  # ── Manual test with YOUR browser wallet: prepare → (you protect in the web app) → dump1 → dump2 → sweep ──
+  prepare)
+    . $OUT
+    SYM=${2:-LIVE$(date +%H%M)}
+    echo "launch tx  $(base $STAGE 'launch(string,uint256)' $SYM $PRICE)"
+    echo "buy tx     $(base $STAGE 'insidersBuy()' --value 0.0003ether)   (insiders take 30%)"
+    TOKEN=$($CAST call $STAGE 'token()(address)' --rpc-url $BASE_RPC)
+    CURVE=$($CAST call $STAGE 'curve()(address)' --rpc-url $BASE_RPC)
+    printf "TOKEN=%s\nCURVE=%s\n" $TOKEN $CURVE | tee deployments/testnet/live-test.env
+    echo "→ Paste $TOKEN into the web app (Protect), get test tokens, start watching."
+    ;;
+  dump1)
+    . $OUT
+    echo "hop tx     $(base $STAGE 'hop(uint256,uint256,uint256)' 1 5 300)   (sniper 1 → fresh wallet, 3%)"
+    echo "stage1 tx  $(base $STAGE 'dumpMany(uint256[],uint256[])' '[2,3]' '[30,30]')   (0.6% sold — under a 1% line)"
+    ;;
+  dump2)
+    . $OUT
+    echo "stage2 tx  $(base $STAGE 'dump(uint256,uint256)' 5 50)   (fresh wallet sells 0.5% → 1.1% total)"
+    ;;
+  sweep)
+    . $OUT
+    echo "sweep tx   $(base $STAGE 'sweep()')"
     ;;
   loops)
     . $OUT

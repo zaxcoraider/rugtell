@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { isAddress, maxUint256, getAddress, type Hex } from 'viem'
+import { isAddress, maxUint256, getAddress, parseEther, type Hex } from 'viem'
 import { NET } from '../config'
-import { erc20Abi, executorAbi } from '../abi'
+import { curveAbi, erc20Abi, executorAbi } from '../abi'
 import { fmtAmount, origin, pct, plainError, txUrl } from '../lib/chain'
 import { findLaunch, loadInsiders, loadReactiveState, loadToken, type Insider, type Launch, type ReactiveState, type TokenInfo } from '../lib/data'
 import { useWallet } from '../wallet'
@@ -14,7 +14,7 @@ const FLOORS = [25, 50, 75] // % of today's price we refuse to sell under
 type Loaded = { launch: Launch; info: TokenInfo; insiders: Insider[]; rs: ReactiveState | null }
 
 export default function Protect() {
-  const { account, wallet, connect } = useWallet()
+  const { account, connect } = useWallet()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string>()
@@ -65,7 +65,7 @@ export default function Protect() {
     const floor = minOutPerToken()
     if (floor === null) return setErr('Set a price floor first. Rugtell never sells at any price.')
     try {
-      const w = wallet ?? (await connect())
+      const w = await connect() // re-checks account + network before every send
       if (!w) return
       const [me] = await w.getAddresses()
       const balance = await origin.readContract({ address: d.info.token, abi: erc20Abi, functionName: 'balanceOf', args: [me] })
@@ -98,6 +98,26 @@ export default function Protect() {
     } catch (e) {
       setErr(plainError(e))
       setStep('rule')
+    }
+  }
+
+  const [buying, setBuying] = useState(false)
+  async function getTestTokens() {
+    if (!d) return
+    setErr(undefined)
+    setBuying(true)
+    try {
+      const w = await connect() // re-checks account + network before every send
+      if (!w) return
+      const [me] = await w.getAddresses()
+      const h = await w.writeContract({ account: me, chain: NET.origin, address: d.launch.curve, abi: curveAbi, functionName: 'buy', args: [me], value: parseEther('0.00002') })
+      await origin.waitForTransactionReceipt({ hash: h })
+      const info = await loadToken(d.info.token, d.launch.curve, me)
+      setD({ ...d, info })
+    } catch (e) {
+      setErr(plainError(e))
+    } finally {
+      setBuying(false)
     }
   }
 
@@ -161,6 +181,11 @@ export default function Protect() {
               Token <Addr a={d.info.token} /> · curve <Addr a={d.launch.curve} /> · launch <Addr a={d.launch.tx} tx />
             </p>
             {!d.info.nativeQuote && <p className="error">This token isn’t quoted in ETH. Not supported yet.</p>}
+            {NET.key === 'testnet' && d.info.price !== null && (
+              <button className="btn btn-small" disabled={buying} onClick={getTestTokens}>
+                {buying ? 'Buying…' : 'Get test tokens (2% of supply for 0.00002 test ETH)'}
+              </button>
+            )}
           </Card>
 
           <Card

@@ -8,7 +8,7 @@ import { useWallet } from '../wallet'
 import { Addr, Card, ErrorBox, Loading, Pill, TriggerBar } from '../ui'
 
 export default function Watches() {
-  const { account, wallet, connect } = useWallet()
+  const { account, connect } = useWallet()
   const [rows, setRows] = useState<WatchRow[]>()
   const [err, setErr] = useState<string>()
   const [busy, setBusy] = useState<string>()
@@ -31,11 +31,13 @@ export default function Watches() {
   }, [refresh])
 
   async function cancel(token: `0x${string}`) {
-    if (!wallet || !account) return
+    if (!account) return
     setBusy(token)
     setErr(undefined)
     try {
-      const h = await wallet.writeContract({ account, chain: NET.origin, address: NET.executor, abi: executorAbi, functionName: 'cancelWatch', args: [token] })
+      const w = await connect() // re-checks account + network
+      if (!w) return
+      const h = await w.writeContract({ account, chain: NET.origin, address: NET.executor, abi: executorAbi, functionName: 'cancelWatch', args: [token] })
       await origin.waitForTransactionReceipt({ hash: h })
       await refresh()
     } catch (e) {
