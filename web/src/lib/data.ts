@@ -198,3 +198,15 @@ export async function loadStats(): Promise<Stats> {
   const q = (p: number) => (d.length ? d[Math.min(d.length - 1, Math.ceil(d.length * p) - 1)] : null)
   return { watches: created.length, exits: exits.length, medianMs: q(0.5), p90Ms: q(0.9) }
 }
+
+export type FeedRow = ExitRow & { symbol: string }
+
+/** The latest exits on-chain, newest first, with token symbols and measured delay. */
+export async function loadRecentExits(n = 6): Promise<FeedRow[]> {
+  const rows = (await loadExits()).slice(-n).reverse()
+  const [timed, symbols] = await Promise.all([
+    withDelta(rows),
+    Promise.all(rows.map((r) => origin.readContract({ address: r.token, abi: erc20Abi, functionName: 'symbol' }).catch(() => '???'))),
+  ])
+  return timed.map((r, i) => ({ ...r, symbol: symbols[i] }))
+}

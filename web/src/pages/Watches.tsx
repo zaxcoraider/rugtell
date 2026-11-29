@@ -5,7 +5,8 @@ import { executorAbi } from '../abi'
 import { fmtAmount, origin, pct, plainError, reactiveAddrUrl } from '../lib/chain'
 import { loadMyWatches, withDelta, type WatchRow } from '../lib/data'
 import { useWallet } from '../wallet'
-import { Addr, Card, ErrorBox, Loading, Pill, TriggerBar } from '../ui'
+import { Addr, ErrorBox, Pill, TriggerBar } from '../ui'
+import { motion } from 'motion/react'
 
 export default function Watches() {
   const { account, connect } = useWallet()
@@ -58,74 +59,111 @@ export default function Watches() {
   if (!account)
     return (
       <div className="narrow">
-        <h2>My watches</h2>
-        <button className="btn btn-primary" onClick={connect}>
+        <header className="page-head">
+          <h1>My watches</h1>
+          <p className="lead">Connect the wallet you protected tokens with.</p>
+        </header>
+        <button className="btn btn-primary big" onClick={connect}>
           Connect wallet
         </button>
       </div>
     )
 
+  const active = rows?.filter((w) => w.status === 'watching') ?? []
+  const past = rows?.filter((w) => w.status !== 'watching') ?? []
+
   return (
     <div className="narrow">
-      <h2>My watches</h2>
-      <ErrorBox msg={err} />
-      {stale && <p className="muted small">Network is slow — showing the last update, retrying…</p>}
-      {!rows && <Loading what="your watches" />}
-      {rows?.length === 0 && (
-        <p className="muted">
-          No watches yet. <Link to="/protect">Protect a token</Link>.
+      <header className="page-head">
+        <h1>My watches</h1>
+        <p className="lead">
+          {rows ? `${active.length} watching, ${past.filter((w) => w.status === 'fired').length} sold.` : 'Reading your watches from the chain…'} Updates every 15
+          seconds.
         </p>
+      </header>
+      <ErrorBox msg={err} />
+      {stale && <p className="muted small">The network is slow. Showing the last update and retrying.</p>}
+      {!rows && !err && (
+        <div className="stack">
+          {[0, 1].map((i) => (
+            <div key={i} className="panel skeleton tall" />
+          ))}
+        </div>
       )}
-      {rows?.map((w) => (
-        <Card
-          key={w.token}
-          title={
-            <>
-              {w.symbol} <Addr a={w.token} />
-            </>
-          }
-          right={<Pill kind={w.status}>{w.status === 'watching' ? 'Watching' : w.status === 'fired' ? 'Sold' : w.status === 'failed' ? 'Sale failed' : 'Cancelled'}</Pill>}
-        >
-          {w.status === 'watching' && (
-            <>
-              <div className="row between small">
-                <span>Insiders sold {pct(w.soldBps)}</span>
-                <span className="muted">your line {pct(w.triggerBps)}</span>
+      {rows?.length === 0 && (
+        <section className="panel empty">
+          <p>Nothing protected yet.</p>
+          <Link className="btn btn-primary" to="/protect">
+            Protect a token
+          </Link>
+        </section>
+      )}
+
+      <motion.div className="stack" initial="hidden" animate="show" transition={{ staggerChildren: 0.06 }}>
+        {[...active, ...past].map((w) => (
+          <motion.section key={w.token} variants={up} className={`panel watch watch-${w.status}`}>
+            <header className="watch-h">
+              <div>
+                <p className="token-sym small-sym">{w.symbol}</p>
+                <Addr a={w.token} />
               </div>
-              <TriggerBar soldBps={w.soldBps} triggerBps={w.triggerBps} />
-              <button className="btn btn-ghost" disabled={busy === w.token} onClick={() => cancel(w.token)}>
-                {busy === w.token ? 'Cancelling…' : 'Cancel watch'}
-              </button>
-            </>
-          )}
-          {w.exit && (
-            <div className="receipt">
-              <p>
-                Rugtell sold <b className="mono">{fmtAmount(w.exit.amountIn)}</b> {w.symbol} for{' '}
-                <b className="mono">{fmtAmount(w.exit.ethOut, 18, 6)}</b> ETH
-                {w.exit.reason === 2 ? ' — the creator sold.' : ' — insiders crossed your line.'}
-              </p>
-              <ol className="timeline">
-                <li>
-                  <span className="t-dot red" /> Insider sale <Addr a={w.exit.triggerTx} tx />
-                </li>
-                <li>
-                  <span className="t-dot amber" /> Reactive decision <Addr a={NET.reactiveContract} label={`on ${NET.reactive.name}`} href={reactiveAddrUrl(NET.reactiveContract)} />
-                </li>
-                <li>
-                  <span className="t-dot green" /> Your sale <Addr a={w.exit.callbackTx} tx />
-                </li>
-              </ol>
-              {w.exit.deltaMs !== undefined && (
-                <p className="delta mono">
-                  Δ {(w.exit.deltaMs / 1000).toFixed(1)} s <span className="muted small">from the insider’s sale to yours</span>
+              <Pill kind={w.status}>{w.status === 'watching' ? 'Watching' : w.status === 'fired' ? 'Sold' : w.status === 'failed' ? 'Sale failed' : 'Cancelled'}</Pill>
+            </header>
+
+            {w.status === 'watching' && (
+              <>
+                <div className="meter-row">
+                  <span>
+                    Insiders sold <b className="ink">{pct(w.soldBps)}</b>
+                  </span>
+                  <span className="muted">your line {pct(w.triggerBps)}</span>
+                </div>
+                <TriggerBar soldBps={w.soldBps} triggerBps={w.triggerBps} />
+                <button className="btn btn-quiet btn-small" disabled={busy === w.token} onClick={() => cancel(w.token)}>
+                  {busy === w.token ? 'Cancelling…' : 'Cancel watch'}
+                </button>
+              </>
+            )}
+
+            {w.exit && (
+              <div className="receipt">
+                <p className="receipt-line">
+                  Sold <b>{fmtAmount(w.exit.amountIn)}</b> {w.symbol} for <b>{fmtAmount(w.exit.ethOut, 18, 6)} ETH</b>.{' '}
+                  <span className="muted">{w.exit.reason === 2 ? 'The creator sold.' : 'Insiders crossed your line.'}</span>
                 </p>
-              )}
-            </div>
-          )}
-          {w.status === 'failed' && <p className="error small">The sale didn’t go through (price under your floor, or allowance too low). Your tokens are still in your wallet.</p>}
-        </Card>
-      ))}
+                <ol className="timeline">
+                  <motion.span className="timeline-track" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, ease: 'easeOut', delay: 0.2 }} aria-hidden="true" />
+                  <li>
+                    <span className="t-dot red" />
+                    <span className="t-label">Insider sale</span>
+                    <Addr a={w.exit.triggerTx} tx />
+                  </li>
+                  <li>
+                    <span className="t-dot amber" />
+                    <span className="t-label">Rugtell decides</span>
+                    <Addr a={NET.reactiveContract} label={NET.reactive.name} href={reactiveAddrUrl(NET.reactiveContract)} />
+                  </li>
+                  <li>
+                    <span className="t-dot green" />
+                    <span className="t-label">Your sale</span>
+                    <Addr a={w.exit.callbackTx} tx />
+                  </li>
+                </ol>
+                {w.exit.deltaMs !== undefined && (
+                  <motion.p className="delta" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }}>
+                    <b>{(w.exit.deltaMs / 1000).toFixed(1)} s</b> from the insider’s sale to yours
+                  </motion.p>
+                )}
+              </div>
+            )}
+            {w.status === 'failed' && (
+              <p className="error small">The sale didn’t go through: the price was under your floor or the approval was too low. Your tokens are still in your wallet.</p>
+            )}
+          </motion.section>
+        ))}
+      </motion.div>
     </div>
   )
 }
+
+const up = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }

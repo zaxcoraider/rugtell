@@ -1,65 +1,114 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { motion } from 'motion/react'
 import { NET } from '../config'
-import { loadStats, type Stats } from '../lib/data'
+import { fmtAmount, txUrl } from '../lib/chain'
+import { loadRecentExits, loadStats, type FeedRow, type Stats } from '../lib/data'
+import HeroChart from '../components/HeroChart'
+
+const rise = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }
 
 export default function Home() {
   const [s, setS] = useState<Stats>()
-  const [err, setErr] = useState(false)
+  const [feed, setFeed] = useState<FeedRow[]>()
   useEffect(() => {
-    loadStats().then(setS, () => setErr(true))
+    loadStats().then(setS, () => setS({ watches: 0, exits: 0, medianMs: null, p90Ms: null }))
+    loadRecentExits(6).then(setFeed, () => setFeed([]))
   }, [])
+
+  const median = s?.medianMs ?? null
 
   return (
     <div className="home">
-      <h1>
-        Insiders sell first.
-        <br />
-        <span className="amber">Now you sell right after.</span>
-      </h1>
-      <p className="lead">
-        Rugtell watches a memecoin’s insiders on {NET.origin.name} and sells your tokens seconds after their first dump.
-        Your tokens stay in your wallet until the sale.
-      </p>
-      <Link className="btn btn-primary big" to="/protect">
-        Protect a token
-      </Link>
+      <section className="hero">
+        <motion.div className="hero-copy" initial="hidden" animate="show" transition={{ staggerChildren: 0.08 }}>
+          <motion.h1 variants={rise}>
+            Insiders sell first.
+            <br />
+            You’re out {median === null ? 'seconds' : <span className="num">{(median / 1000).toFixed(1)} seconds</span>} later.
+          </motion.h1>
+          <motion.p variants={rise} className="lead">
+            Rugtell watches the wallets behind a memecoin on {NET.origin.name}. The moment they start dumping, it sells your tokens and sends the ETH
+            to your wallet. Nothing leaves your wallet before that.
+          </motion.p>
+          <motion.div variants={rise} className="hero-actions">
+            <Link className="btn btn-primary big" to="/protect">
+              Protect a token
+            </Link>
+            <a className="btn btn-quiet big" href="#how">
+              How it works
+            </a>
+          </motion.div>
+          <motion.p variants={rise} className="proof">
+            {s ? (
+              <>
+                <b>{s.exits}</b> exits fired, median <b>{median === null ? '—' : `${(median / 1000).toFixed(1)} s`}</b>, p90{' '}
+                <b>{s.p90Ms === null ? '—' : `${(s.p90Ms / 1000).toFixed(1)} s`}</b>, read live from the chain
+              </>
+            ) : (
+              <span className="shimmer">Reading the chain…</span>
+            )}
+          </motion.p>
+        </motion.div>
+        <motion.div className="hero-visual" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: 'easeOut' }}>
+          <HeroChart medianMs={median} />
+        </motion.div>
+      </section>
 
-      <ol className="steps">
-        <li>
-          <b>Paste token</b>
-          <span>We show who the insiders are: the creator and every wallet it let skip the snipe tax.</span>
-        </li>
-        <li>
-          <b>Approve</b>
-          <span>Two wallet clicks. No deposit. Rugtell can only sell, and only to you.</span>
-        </li>
-        <li>
-          <b>Forget it</b>
-          <span>When insiders cross your line, Rugtell sells and sends the ETH to your wallet.</span>
-        </li>
-      </ol>
+      <section id="how" className="how">
+        <h2>Three steps, then you can forget it</h2>
+        <ol className="steps">
+          <li>
+            <span className="step-n">1</span>
+            <h3>Paste the token</h3>
+            <p>See who the insiders are: the creator, and every wallet it let skip the snipe tax at launch.</p>
+          </li>
+          <li>
+            <span className="step-n">2</span>
+            <h3>Set your line and approve</h3>
+            <p>Pick how much insider selling is too much. Two wallet clicks. No deposit.</p>
+          </li>
+          <li>
+            <span className="step-n">3</span>
+            <h3>Close the tab</h3>
+            <p>When insiders cross your line, Rugtell sells and the ETH lands in your wallet.</p>
+          </li>
+        </ol>
+      </section>
 
-      <div className="stats">
-        <Stat label="watches created" v={s?.watches} err={err} />
-        <Stat label="exits fired" v={s?.exits} err={err} />
-        <Stat
-          label="median dump → your sale"
-          v={s ? (s.medianMs === null ? '—' : `${(s.medianMs / 1000).toFixed(1)} s`) : undefined}
-          err={err}
-        />
-        <Stat label="p90" v={s ? (s.p90Ms === null ? '—' : `${(s.p90Ms / 1000).toFixed(1)} s`) : undefined} err={err} />
-      </div>
-      <p className="muted small">Live from on-chain events · {NET.label}</p>
-    </div>
-  )
-}
-
-function Stat({ label, v, err }: { label: string; v?: number | string; err: boolean }) {
-  return (
-    <div className="stat">
-      <div className="stat-v mono">{v ?? (err ? '—' : '…')}</div>
-      <div className="stat-l">{label}</div>
+      <section className="feed">
+        <div className="feed-head">
+          <h2>Latest exits</h2>
+          <span className="live">
+            <span className="live-dot" /> live
+          </span>
+        </div>
+        {!feed && (
+          <div className="feed-list">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="feed-row skeleton" />
+            ))}
+          </div>
+        )}
+        {feed?.length === 0 && <p className="muted">No exits yet. The first one shows up here.</p>}
+        {feed && feed.length > 0 && (
+          <motion.ul className="feed-list" initial="hidden" animate="show" transition={{ staggerChildren: 0.06 }}>
+            {feed.map((r) => (
+              <motion.li key={r.callbackTx} variants={rise} className="feed-row">
+                <span className="feed-token">{r.symbol}</span>
+                <span className="feed-what">
+                  Sold {fmtAmount(r.amountIn)} for {fmtAmount(r.ethOut, 18, 6)} ETH
+                  <small>{r.reason === 2 ? 'The creator sold' : 'Insiders crossed the line'}</small>
+                </span>
+                <span className="feed-delta">{r.deltaMs === undefined ? '—' : `${(r.deltaMs / 1000).toFixed(1)} s`}</span>
+                <a className="feed-link" href={txUrl(r.callbackTx)} target="_blank" rel="noreferrer" aria-label={`Open the ${r.symbol} sale in the explorer`}>
+                  tx
+                </a>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+      </section>
     </div>
   )
 }

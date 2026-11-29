@@ -1,4 +1,5 @@
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import { NET } from './config'
 import { short } from './lib/chain'
 import { useWallet, WalletProvider } from './wallet'
@@ -12,24 +13,62 @@ function Header() {
   return (
     <>
       <header className="top">
-        <NavLink to="/" className="brand">
-          <img src="./wordmark.svg" alt="rugtell." height="26" style={{ display: 'block' }} />
-        </NavLink>
-        <nav>
-          <NavLink to="/protect">Protect</NavLink>
-          <NavLink to="/watches">My watches</NavLink>
-        </nav>
-        {account ? (
-          <span className="acct mono">{short(account)}</span>
-        ) : (
-          <button className="btn btn-small" onClick={connect}>
-            Connect
-          </button>
-        )}
+        <div className="top-inner">
+          <NavLink to="/" className="brand" aria-label="Rugtell home">
+            <img src="./wordmark.svg" alt="rugtell." height="24" />
+          </NavLink>
+          <nav className="nav">
+            {[
+              ['/protect', 'Protect'],
+              ['/watches', 'My watches'],
+            ].map(([to, label]) => (
+              <NavLink key={to} to={to}>
+                {({ isActive }) => (
+                  <span className="nav-item">
+                    {label}
+                    {isActive && <motion.span layoutId="nav-underline" className="nav-underline" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+          {account ? (
+            <span className="acct mono">
+              <span className="acct-dot" />
+              {short(account)}
+            </span>
+          ) : (
+            <button className="btn btn-small" onClick={connect}>
+              Connect wallet
+            </button>
+          )}
+        </div>
       </header>
-      {NET.key === 'testnet' && <div className="banner">Testnet rehearsal · {NET.label} · no real money</div>}
+      {NET.key === 'testnet' && <div className="banner">Testnet rehearsal on {NET.label}. No real money moves.</div>}
       {error && <div className="banner red">{error}</div>}
     </>
+  )
+}
+
+function Pages() {
+  const loc = useLocation()
+  return (
+    <AnimatePresence mode="wait">
+      <motion.main
+        key={loc.pathname}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.22, ease: 'easeOut' }}
+      >
+        <Routes location={loc}>
+          <Route path="/" element={<Home />} />
+          <Route path="/protect" element={<Protect />} />
+          <Route path="/watches" element={<Watches />} />
+          <Route path="/limits" element={<Limits />} />
+        </Routes>
+      </motion.main>
+    </AnimatePresence>
   )
 }
 
@@ -38,18 +77,11 @@ export default function App() {
     <WalletProvider>
       <HashRouter>
         <Header />
-        <main>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/protect" element={<Protect />} />
-            <Route path="/watches" element={<Watches />} />
-            <Route path="/limits" element={<Limits />} />
-          </Routes>
-        </main>
+        <Pages />
         <footer className="foot">
-          <span>Rugtell · Out on the first tell.</span>
+          <img src="./wordmark.svg" alt="rugtell." height="18" />
+          <span className="muted">Out on the first tell. Not audited: use only what you can afford to lose.</span>
           <NavLink to="/limits">What it can’t do</NavLink>
-          <span className="muted">Not audited. Use only what you can afford to lose.</span>
         </footer>
       </HashRouter>
     </WalletProvider>
