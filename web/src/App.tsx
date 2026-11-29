@@ -13,7 +13,7 @@ function Header() {
     <>
       <header className="top">
         <NavLink to="/" className="brand">
-          <Logo /> Rugtell
+          <img src="./wordmark.svg" alt="rugtell." height="26" style={{ display: 'block' }} />
         </NavLink>
         <nav>
           <NavLink to="/protect">Protect</NavLink>
@@ -30,20 +30,6 @@ function Header() {
       {NET.key === 'testnet' && <div className="banner">Testnet rehearsal · {NET.label} · no real money</div>}
       {error && <div className="banner red">{error}</div>}
     </>
-  )
-}
-
-function Logo() {
-  // the mark: a playing card with an eye — the "tell" (see /brand)
-  return (
-    <svg width="20" height="26" viewBox="109 65 294 382" aria-hidden>
-      <g transform="rotate(-8 256 256)">
-        <rect x="136" y="84" width="240" height="344" rx="36" fill="#ECEDEF" />
-        <path d="M160 262C200 202 232 186 256 186S312 202 352 262C312 322 280 338 256 338S200 322 160 262Z" fill="#0E0F12" />
-        <circle cx="256" cy="262" r="38" fill="#F2B544" />
-        <circle cx="178" cy="128" r="14" fill="#F2B544" />
-      </g>
-    </svg>
   )
 }
 
