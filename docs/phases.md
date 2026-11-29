@@ -52,10 +52,12 @@
 ## Phase 3 — Testnet rehearsal (Dec 1–2)
 **Goal:** full staged-rug story end to end on Lasna + Base Sepolia.
 
-- [ ] `stage-rug` script: deploy test token + Uniswap V2-style pool on Base Sepolia, 5 "insider" wallets buy, a user creates a watch, insiders sell in 3 stages.
-- [ ] Exit fires on stage 1. Record tx hashes + seconds in `loops.csv`.
-- [ ] Run it ≥ 10 times. Fix anything flaky.
-- [ ] `latency.ts` prints median / p90.
+- [x] `stage-rug` script: deploy test token + Uniswap V2-style pool on Base Sepolia, 5 "insider" wallets buy, a user creates a watch, insiders sell in 3 stages.
+- [x] Exit fires on stage 1. Record tx hashes + seconds in `loops.csv`.
+- [x] Run it ≥ 10 times. Fix anything flaky.
+- [x] `latency.ts` prints median / p90.
+
+**Result (2026-11-29):** 11 live loops (RUG1, RUG11–20), all exited; median 1 s, p90 2 s, max 2 s. Callback 142k gas. ≈ 0.215 lREACT per staged rug (~14 reacts). RUG2–10 failed: reactive contract in debt (`SYSTEM.depositTo` did not credit it) → fixed by direct transfer + `coverDebt()`, guard added.
 
 **Done when:** ≥ 10 rehearsal loops, median delay known, no failed callbacks in the last 5 runs.
 

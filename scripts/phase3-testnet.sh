@@ -5,6 +5,7 @@
 #   ./scripts/phase3-testnet.sh deploy         # factory + executor + rug stage (Base Sepolia), reactive (Lasna), fund both
 #   ./scripts/phase3-testnet.sh run [SYM]      # one staged rug: launch, insiders buy, you watch, 2 dump stages
 #   ./scripts/phase3-testnet.sh loops          # record Exited loops into deployments/loops.csv + median/p90
+#   ./scripts/phase3-testnet.sh fund 0.3       # top up the reactive contract + pay its debt
 #   ./scripts/phase3-testnet.sh status         # balances + reactive debt
 # Testnet only. Reads PRIVATE_KEY from .env and never prints it.
 set -euo pipefail
@@ -57,11 +58,15 @@ case "${1:-}" in
     [ "$(echo $REACTIVE | tr A-F a-f)" = "$(echo $PREDICTED | tr A-F a-f)" ] || { echo "ADDRESS MISMATCH: $REACTIVE vs $PREDICTED"; exit 1; }
     STAGE=$(create $BASE_RPC src/rehearsal/RehearsalPons.sol:RugStage --constructor-args $FACTORY)
     printf "FACTORY=%s\nEXECUTOR=%s\nREACTIVE=%s\nSTAGE=%s\n" $FACTORY $EXECUTOR $REACTIVE $STAGE | tee $OUT
-    echo "fund reactive (SYSTEM.depositTo): $(send $LASNA $SYSTEM 'depositTo(address)' $REACTIVE --value ${RC_FUND:-0.3}ether)"
+    # NOTE: SYSTEM.depositTo(reactive) did NOT credit the contract on Lasna (2026-11-29, 0.3 lREACT lost).
+    # Reactive pulls fees from the contract's OWN balance → plain transfer, then coverDebt().
+    echo "fund reactive (transfer):         $(send $LASNA $REACTIVE --value ${RC_FUND:-0.3}ether)"
     echo "fund executor (proxy.depositTo):  $(base $PROXY 'depositTo(address)' $EXECUTOR --value ${CB_FUND:-0.0001}ether)"
     ;;
   run)
     . $OUT
+    DEBT=$($CAST call $SYSTEM 'debt(address)(uint256)' $REACTIVE --rpc-url $LASNA | awk '{print $1}')
+    [ "$DEBT" = "0" ] || { echo "STOP: reactive debt $DEBT > 0 — Reactive ignores the contract. Fund it + coverDebt first."; exit 1; }
     SYM=${2:-RUG$(date +%H%M)}
     echo "== launch $SYM (creator + 4 snipers exempt) =="
     echo "launch tx  $(base $STAGE 'launch(string,uint256)' $SYM $PRICE)"
@@ -115,6 +120,11 @@ case "${1:-}" in
     grep rugtell $CSV | cut -d, -f6 | sort -n | awk '{a[NR]=$1} END {
       if (NR==0) {print "no rugtell loops yet"; exit}; m=(NR%2)?a[(NR+1)/2]:(a[NR/2]+a[NR/2+1])/2; p=a[int(NR*0.9+0.999)];
       printf "rugtell loops: median %.0f ms | p90 %.0f ms | max %d ms | n=%d\n", m, p, a[NR], NR }'
+    ;;
+  fund)
+    . $OUT
+    echo "fund tx      $(send $LASNA $REACTIVE --value ${2:?amount in lREACT}ether)"
+    echo "coverDebt tx $(send $LASNA $REACTIVE 'coverDebt()')"
     ;;
   status)
     . $OUT

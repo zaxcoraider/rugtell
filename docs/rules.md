@@ -25,7 +25,7 @@
 4. **Callback gas limit = 1,000,000.** (Lower limits failed for many teams; under 100,000 is ignored.)
 5. **First payload argument = `address(0)`**. Reactive overwrites it with the RVM id. The executor must check it.
 6. Max reactive tx gas = 900,000. Keep every loop in `react()` bounded (caps on insiders and users per callback).
-7. Fund the reactive contract with **`SYSTEM.depositTo(contract)`**, not a plain transfer. Add a public `coverDebt()`. **Debt > 0 stops everything.**
+7. Fund the reactive contract with a **plain transfer to the contract**, then call its public `coverDebt()`. Reactive takes fees from the contract's own balance. (Tested 2026-11-29 on Lasna: `SYSTEM.depositTo(contract)` succeeded but did NOT credit the contract, and the debt froze it.) **Debt > 0 stops everything**: check `SYSTEM.debt(contract)` before every run.
 8. Callbacks are paid in the **destination chain's ETH** via the callback proxy's `depositTo(executor)`.
 9. Never do same-chain Lasna → Lasna callbacks (they were never delivered for other teams).
 10. **Unsubscribe when done** (after exit, after cancel, after the launch window). Every matched event costs money.
