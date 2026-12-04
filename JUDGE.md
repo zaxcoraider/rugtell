@@ -46,7 +46,7 @@ make fork-test   # 5 on a live Robinhood Chain mainnet fork: real Pons V2 curve 
 ## 4. Try the app (1 min)
 
 ```bash
-# Live: https://zaxcoraider.github.io/rugtell/   or run it locally:
+# Live: https://rugtell.vercel.app   or run it locally:
 make web-install && make web-dev   # http://localhost:5173
 ```
 

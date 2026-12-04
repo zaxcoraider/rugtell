@@ -1,7 +1,7 @@
 # Rugtell — common tasks. Run from the repo root. `make help` lists everything.
 FORGE := $(HOME)/.foundry/bin/forge
 
-.PHONY: help verify build test fork-test fmt fmt-check coverage gas clean \
+.PHONY: help verify web-deploy build test fork-test fmt fmt-check coverage gas clean \
         web-install web-dev web-build \
         rehearsal-cost rehearsal-deploy rehearsal-run rehearsal-loops rehearsal-status rehearsal-fund \
         hello-balances hello-faucet hello-deploy hello-ping hello-latency
@@ -44,6 +44,8 @@ rehearsal-run:     ## One staged rug end to end (make rehearsal-run SYM=RUG1)
 	./scripts/rehearsal.sh run $(SYM)
 rehearsal-loops:   ## Record exit loops into deployments/loops.csv + median/p90
 	./scripts/rehearsal.sh loops
+web-deploy:        ## Deploy the web app to Vercel production (rugtell.vercel.app)
+	cd web && vercel deploy --prod --yes
 verify:            ## Check one exit loop from public chain data (make verify TX=0x…, read-only)
 	./scripts/verify-loop.sh $(TX)
 rehearsal-status:  ## Balances + reactive debt
