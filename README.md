@@ -19,7 +19,7 @@
 
 | Proof | |
 |---|---|
-| **12 / 12** staged rugs with a funded watcher ended with the holder sold out | Insider sale → holder's sale: **median 1.3 s**, p90 1.6 s, fastest 0.6 s. Every tx is [linked below](#proof-every-loop-on-chain), with why runs 2–10 didn't fire. |
+| **13 / 13** staged rugs with a funded watcher ended with the holder sold out | Insider sale → holder's sale: **median 1.4 s**, p90 1.6 s, fastest 0.6 s. Every tx is [linked below](#proof-every-loop-on-chain), with why runs 2–10 didn't fire. |
 | **0** sells before the line | In every run, insiders first sold 0.6% of supply. Under a 1% line, Rugtell held every time. |
 | **64** tests | 59 offline (unit, fuzz, the whole loop in one EVM) and 5 against a **live Robinhood Chain mainnet fork**: real Pons V2 curve, real Uniswap V4 pool. |
 | **0** tokens held | The seller contract ends every call with nothing in it. Users only approve one token. |
@@ -122,6 +122,7 @@ in stages. Each row is the full loop: the insider sale that crossed the line, th
 | RUG19 | [`0xc21c6d6f…`](https://sepolia.basescan.org/tx/0xc21c6d6f34fac840958f22d8d42573d355c86a17b2dc10d461134e7499801827) | [`0x893f96ca…`](https://lasna.reactscan.net/tx/0x893f96ca0837942eb17d53bb245489b31844d2b19349b2fbb85144d75840528f) | [`0x041ff58b…`](https://sepolia.basescan.org/tx/0x041ff58bd141a85d2fbb9b8ce11f8d7fe9e263c74c98de7ecc86ea6c4c12d2c0) | **1.0 s** |
 | RUG20 | [`0xc735a837…`](https://sepolia.basescan.org/tx/0xc735a8374485473ec0308357d7dbf16683669c3c7b9e1dcfbc651e72f3831fa2) | [`0x277b6e93…`](https://lasna.reactscan.net/tx/0x277b6e9339b47b4e15627e2f84247bbca183570599b0d58f008aefdbee0f989e) | [`0x948728eb…`](https://sepolia.basescan.org/tx/0x948728eb8b924138fe39b999c5b93ed8717326babf20aeaf3375245ce00ddfb5) | **1.4 s** |
 | LIVE1, protected from the web app with a browser wallet | [`0x810b16d8…`](https://sepolia.basescan.org/tx/0x810b16d8d996c21c512f176806a7e6f5a379ac838c288a219c7d4a54cfe0eec9) | [`0xa5a6c612…`](https://lasna.reactscan.net/tx/0xa5a6c612ea6c3b6d73b1a8a0af16f1262905621360b2f0dd7f3548ec0c83566a) | [`0x5da24ae9…`](https://sepolia.basescan.org/tx/0x5da24ae917b9b9c1f25ae1c8bd2c3bca5edb13fe0b3f68a210e02591f335a66b) | **1.6 s** |
+| PRAC1, protected on [rugtell.vercel.app](https://rugtell.vercel.app) with a browser wallet | [`0x859d4fce…`](https://sepolia.basescan.org/tx/0x859d4fced649c2f2886612034866ec06be68e2686de4b82cb609af43110decfd) | [`0xea4f7766…`](https://lasna.reactscan.net/tx/0xea4f77668adbce51d6affbeeaf74d427b41c06e956f751d1d674af8574a32383) | [`0x02597f60…`](https://sepolia.basescan.org/tx/0x02597f60222e064bb62922bd57839638d118c829f742dfba5db359f3034bc974) | **2.0 s** |
 
 Gaps use Base Sepolia's millisecond block timestamps. Raw data: [`deployments/loops.csv`](deployments/loops.csv).
 Contracts: [`deployments/`](deployments). Runs 2–10 never fired: the watcher had run into debt with Reactive and was

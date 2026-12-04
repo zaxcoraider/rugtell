@@ -58,7 +58,7 @@ make web-install && make web-dev   # http://localhost:5173
 
 | Criterion | Look at |
 |---|---|
-| **Execution** | 12 of 12 funded staged rugs ended with the holder sold out. Median gap 1.3 s, p90 1.6 s ([`loops.csv`](deployments/loops.csv)). 0 sales before the line. 64 tests. |
+| **Execution** | 13 of 13 funded staged rugs ended with the holder sold out. Median gap 1.4 s, p90 1.6 s ([`loops.csv`](deployments/loops.csv)). 0 sales before the line. 64 tests. |
 | **Integration** | `react()` builds the insider list from launch events, **subscribes to a token from inside `react()`** when someone protects it, unsubscribes when the last holder leaves, follows insider transfers to new wallets, and batches exits (`ExitBatchDone` → next batch). [`RugtellReactive.sol`](contracts/src/core/RugtellReactive.sol) |
 | **Usefulness** | A September 2026 ring took $18.43M from 53 Robinhood Chain launches using pre-exempted sniper wallets that sold in stages. Rugtell sells after the first stage. Non-custodial: approve one token, no deposit. |
 | **Craft** | [`docs/architecture.md`](docs/architecture.md), [Limits](README.md#limits), [Lessons from building on Reactive](README.md#lessons-from-building-on-reactive). |

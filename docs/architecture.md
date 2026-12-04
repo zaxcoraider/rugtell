@@ -53,7 +53,7 @@ expensive stream, so the watcher only listens to tokens someone actually protect
 
 | | Value | Where |
 |---|---|---|
-| Insider sale → user sold (12 testnet loops) | median 1.3 s, p90 1.6 s, range 0.6–1.6 s | [`deployments/loops.csv`](../deployments/loops.csv) |
+| Insider sale → user sold (13 testnet loops) | median 1.4 s, p90 1.6 s, range 0.6–2.0 s | [`deployments/loops.csv`](../deployments/loops.csv) |
 | Exit gas, one user, real Pons curve | 176k | fork test |
 | Exit gas, one user, real Uniswap V4 pool | 227k | fork test |
 | Exit gas, four users in one callback | 468k (curve), 553k (V4) | fork test |
