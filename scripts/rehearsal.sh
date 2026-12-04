@@ -158,7 +158,7 @@ case "${1:-}" in
     echo "Lasna lREACT (you):         $($CAST balance $ME --ether --rpc-url $LASNA)"
     echo "Reactive contract lREACT:   $($CAST balance $REACTIVE --ether --rpc-url $LASNA)"
     echo "Reactive debt:              $($CAST call $SYSTEM 'debt(address)(uint256)' $REACTIVE --rpc-url $LASNA)"
-    echo "Executor callback deposit:  $($CAST balance $EXECUTOR --ether --rpc-url $BASE_RPC) ETH, debt $($CAST call $PROXY 'debt(address)(uint256)' $EXECUTOR --rpc-url $BASE_RPC)"
+    echo "Executor callback deposit:  $($CAST from-wei $($CAST call $PROXY 'reserves(address)(uint256)' $EXECUTOR --rpc-url $BASE_RPC | awk '{print $1}')) ETH (held by the callback proxy), debt $($CAST call $PROXY 'debt(address)(uint256)' $EXECUTOR --rpc-url $BASE_RPC)"
     ;;
   *) sed -n '2,9p' "$0" ;;
 esac
