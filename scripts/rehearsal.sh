@@ -111,6 +111,7 @@ case "${1:-}" in
     CURVE=$($CAST call $STAGE 'curve()(address)' --rpc-url $BASE_RPC)
     printf "TOKEN=%s\nCURVE=%s\n" $TOKEN $CURVE | tee .live-test.env
     echo "→ Paste $TOKEN into the web app (Protect), get test tokens, start watching."
+    echo "→ Share link: https://rugtell.vercel.app/#/protect?token=$TOKEN&net=testnet"
     ;;
   dump1)
     . $OUT
