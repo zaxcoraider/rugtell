@@ -28,6 +28,7 @@ Built for the [Reactive Omni Buildathon](https://blog.reactive.network/reactive-
 Status: live on testnet (Base Sepolia ↔ Reactive Lasna). Mainnet contracts aren't deployed. The sale paths for the real
 Pons V2 curve and Uniswap V4 pool are tested on a Robinhood Chain mainnet fork.
 
+**Try it:** [zaxcoraider.github.io/rugtell](https://zaxcoraider.github.io/rugtell/) (testnet; Mainnet in the header shows real insiders).
 **Judges:** [`JUDGE.md`](JUDGE.md) is a 5-minute, read-only check. `make verify TX=<any "Your sale" hash>` proves a loop from chain data.
 
 ## The problem
