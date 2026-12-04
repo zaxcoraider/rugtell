@@ -25,7 +25,10 @@
 | **0** tokens held | The seller contract ends every call with nothing in it. Users only approve one token. |
 
 Built for the [Reactive Omni Buildathon](https://blog.reactive.network/reactive-omni-buildathon-thirty-days-to-find-out-what-one-second-buys/), track **Set It and Forget It**.
-Status: live on testnet (Base Sepolia ↔ Reactive Lasna). Mainnet (Robinhood Chain ↔ Reactive) is next.
+Status: live on testnet (Base Sepolia ↔ Reactive Lasna). Mainnet contracts aren't deployed. The sale paths for the real
+Pons V2 curve and Uniswap V4 pool are tested on a Robinhood Chain mainnet fork.
+
+**Judges:** [`JUDGE.md`](JUDGE.md) is a 5-minute, read-only check. `make verify TX=<any "Your sale" hash>` proves a loop from chain data.
 
 ## The problem
 
@@ -133,6 +136,8 @@ You need [Foundry](https://getfoundry.sh) and Node 22.
 git clone --recurse-submodules https://github.com/zaxcoraider/rugtell
 cd rugtell
 
+make verify TX=0x5da24ae917b9b9c1f25ae1c8bd2c3bca5edb13fe0b3f68a210e02591f335a66b   # check one loop on-chain
+
 make test          # 59 offline tests: unit, fuzz, and the whole loop in one EVM
 make fork-test     # 5 tests on a live Robinhood Chain mainnet fork (reads only, no keys)
 
@@ -163,7 +168,7 @@ rugtell/
 │   ├── src/ping/         the first event → react() → callback loop
 │   └── test/             unit · fuzz · end-to-end loop · Robinhood mainnet fork
 ├── web/                The app (Vite, React, viem): check insiders, protect, receipts
-├── scripts/            Testnet rehearsal and hello-loop runners                 → scripts/README.md
+├── scripts/            Rehearsal, hello-loop and verify-loop scripts            → scripts/README.md
 ├── deployments/        Addresses and every recorded loop                        → deployments/README.md
 ├── docs/
 │   ├── architecture.md   How it works, as built
