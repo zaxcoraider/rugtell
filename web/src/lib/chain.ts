@@ -63,7 +63,12 @@ export async function ensureChain(eth: Eip1193) {
   }
 }
 
-/** getLogs over a wide range, newest chunk first, in chunks the public RPC accepts. */
+/** Finished scans, so a refresh only reads the blocks added since (keyed by address + event + args + from). */
+const scanCache = new Map<string, { upTo: bigint; logs: unknown[] }>()
+const PARALLEL = 4n
+
+/** getLogs over a wide range in chunks the public RPC accepts. Full scans run 4 chunks at a time and are
+ *  cached, so later calls only read new blocks. With stopAfter: newest chunk first, one at a time. */
 export async function scanLogs<E extends AbiEvent>(opts: {
   address: Address
   event: E
@@ -74,16 +79,33 @@ export async function scanLogs<E extends AbiEvent>(opts: {
 }): Promise<GetLogsReturnType<E>> {
   const to = opts.to ?? (await logsClient.getBlockNumber())
   const from = opts.from ?? NET.fromBlock
-  const out: GetLogsReturnType<E>[number][] = []
-  for (let hi = to; hi >= from; hi -= NET.logChunk) {
-    const lo = hi - NET.logChunk + 1n > from ? hi - NET.logChunk + 1n : from
+  const get = (lo: bigint, hi: bigint) =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const logs = (await logsClient.getLogs({ address: opts.address, event: opts.event, args: opts.args as any, fromBlock: lo, toBlock: hi })) as GetLogsReturnType<E>
-    out.unshift(...logs)
-    if (opts.stopAfter && out.length >= opts.stopAfter) break
-    if (lo === from) break
+    logsClient.getLogs({ address: opts.address, event: opts.event, args: opts.args as any, fromBlock: lo, toBlock: hi }) as Promise<GetLogsReturnType<E>>
+
+  if (opts.stopAfter) {
+    const out: GetLogsReturnType<E>[number][] = []
+    for (let hi = to; hi >= from; hi -= NET.logChunk) {
+      const lo = hi - NET.logChunk + 1n > from ? hi - NET.logChunk + 1n : from
+      out.unshift(...(await get(lo, hi)))
+      if (out.length >= opts.stopAfter || lo === from) break
+    }
+    return out as GetLogsReturnType<E>
   }
-  return out as GetLogsReturnType<E>
+
+  const key = JSON.stringify([opts.address, opts.event.name, opts.args ?? null, from.toString()])
+  const hit = opts.to === undefined ? scanCache.get(key) : undefined
+  const start = hit ? hit.upTo + 1n : from
+  const ranges: [bigint, bigint][] = []
+  for (let lo = start; lo <= to; lo += NET.logChunk) ranges.push([lo, lo + NET.logChunk - 1n < to ? lo + NET.logChunk - 1n : to])
+  const fresh: GetLogsReturnType<E>[number][] = []
+  for (let i = 0; i < ranges.length; i += Number(PARALLEL)) {
+    const parts = await Promise.all(ranges.slice(i, i + Number(PARALLEL)).map(([lo, hi]) => get(lo, hi)))
+    for (const p of parts) fresh.push(...p)
+  }
+  const logs = [...((hit?.logs ?? []) as GetLogsReturnType<E>[number][]), ...fresh]
+  if (opts.to === undefined) scanCache.set(key, { upTo: to, logs })
+  return logs as GetLogsReturnType<E>
 }
 
 /** Raw-topic getLogs (for Pons events whose names we don't know). */

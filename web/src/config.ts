@@ -54,7 +54,7 @@ export const NETWORKS: Record<Network['key'], Network> = {
     label: 'Base Sepolia + Lasna',
     origin: baseSepolia,
     logsRpc: 'https://base-sepolia-rpc.publicnode.com',
-    logChunk: 9_000n,
+    logChunk: 49_000n, // publicnode caps eth_getLogs at 50,000 blocks
     fromBlock: 65_124_847n,
     explorer: 'https://sepolia.basescan.org',
     reactive: lasna,
