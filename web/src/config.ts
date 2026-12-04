@@ -10,6 +10,8 @@ export type Network = {
   logsRpc: string
   /** Max blocks per getLogs call on logsRpc. */
   logChunk: bigint
+  /** Optional Blockscout API: full-history log reads in one request (the RPC fills in the newest blocks). */
+  logsApi?: string
   /** First block worth scanning (Rugtell executor deploy). */
   fromBlock: bigint
   explorer: string
@@ -55,6 +57,7 @@ export const NETWORKS: Record<Network['key'], Network> = {
     origin: baseSepolia,
     logsRpc: 'https://base-sepolia-rpc.publicnode.com',
     logChunk: 49_000n, // publicnode caps eth_getLogs at 50,000 blocks
+    logsApi: 'https://base-sepolia.blockscout.com/api',
     fromBlock: 65_124_847n,
     explorer: 'https://sepolia.basescan.org',
     reactive: lasna,

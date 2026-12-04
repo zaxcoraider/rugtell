@@ -2,12 +2,16 @@ import {
   createPublicClient,
   createWalletClient,
   custom,
+  encodeEventTopics,
+  formatLog,
   http,
   numberToHex,
+  parseEventLogs,
   type AbiEvent,
   type Address,
   type GetLogsReturnType,
   type Hex,
+  type RpcLog,
   type WalletClient,
 } from 'viem'
 import { NET } from '../config'
@@ -66,9 +70,37 @@ export async function ensureChain(eth: Eip1193) {
 /** Finished scans, so a refresh only reads the blocks added since (keyed by address + event + args + from). */
 const scanCache = new Map<string, { upTo: bigint; logs: unknown[] }>()
 const PARALLEL = 4n
+/** Blocks left to the RPC when the explorer API is used (it can lag a few seconds behind the chain). */
+const API_LAG = 2_000n
 
-/** getLogs over a wide range in chunks the public RPC accepts. Full scans run 4 chunks at a time and are
- *  cached, so later calls only read new blocks. With stopAfter: newest chunk first, one at a time. */
+type ApiLog = { address: Hex; topics: (Hex | null)[]; data: Hex; blockNumber: Hex; blockHash: Hex; transactionHash: Hex; transactionIndex: Hex; logIndex: Hex }
+
+/** One Blockscout request for every matching log in [from, to]. Returns null if the API fails or may be truncated. */
+async function apiLogs<E extends AbiEvent>(address: Address, event: E, args: Record<string, unknown> | undefined, from: bigint, to: bigint) {
+  if (!NET.logsApi) return null
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const topics = encodeEventTopics({ abi: [event] as any, args: args as any }) as (Hex | Hex[] | null)[]
+    const q = new URLSearchParams({ module: 'logs', action: 'getLogs', address, fromBlock: from.toString(), toBlock: to.toString() })
+    topics.forEach((t, i) => {
+      if (typeof t === 'string') q.set(`topic${i}`, t)
+      if (i > 0 && typeof t === 'string') q.set(`topic0_${i}_opr`, 'and')
+    })
+    const r = await fetch(`${NET.logsApi}?${q}`)
+    const j = (await r.json()) as { status: string; message: string; result: ApiLog[] }
+    if (j.status !== '1') return j.message?.startsWith('No logs') ? ([] as GetLogsReturnType<E>) : null
+    if (j.result.length >= 1000) return null // page limit hit: fall back to the RPC
+    const raw = j.result.map((l) => formatLog({ ...l, topics: l.topics.filter(Boolean) as Hex[], removed: false } as unknown as RpcLog))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return parseEventLogs({ abi: [event] as any, logs: raw, args: args as any, strict: true }) as unknown as GetLogsReturnType<E>
+  } catch {
+    return null
+  }
+}
+
+/** getLogs over a wide range. Full scans read history from the explorer API in one request when there is one,
+ *  otherwise in RPC chunks 4 at a time; results are cached so later calls only read new blocks.
+ *  With stopAfter: newest chunk first, one at a time. */
 export async function scanLogs<E extends AbiEvent>(opts: {
   address: Address
   event: E
@@ -95,10 +127,17 @@ export async function scanLogs<E extends AbiEvent>(opts: {
 
   const key = JSON.stringify([opts.address, opts.event.name, opts.args ?? null, from.toString()])
   const hit = opts.to === undefined ? scanCache.get(key) : undefined
-  const start = hit ? hit.upTo + 1n : from
+  let start = hit ? hit.upTo + 1n : from
+  const fresh: GetLogsReturnType<E>[number][] = []
+  if (to - start > API_LAG * 2n) {
+    const old = await apiLogs(opts.address, opts.event, opts.args, start, to - API_LAG)
+    if (old) {
+      fresh.push(...old)
+      start = to - API_LAG + 1n
+    }
+  }
   const ranges: [bigint, bigint][] = []
   for (let lo = start; lo <= to; lo += NET.logChunk) ranges.push([lo, lo + NET.logChunk - 1n < to ? lo + NET.logChunk - 1n : to])
-  const fresh: GetLogsReturnType<E>[number][] = []
   for (let i = 0; i < ranges.length; i += Number(PARALLEL)) {
     const parts = await Promise.all(ranges.slice(i, i + Number(PARALLEL)).map(([lo, hi]) => get(lo, hi)))
     for (const p of parts) fresh.push(...p)
