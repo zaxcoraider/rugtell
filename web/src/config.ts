@@ -99,7 +99,7 @@ function pickNetwork(): Network {
 /** The network the app is using. Chosen by the header switch (saved in this browser). */
 export const NET: Network = pickNetwork()
 
-/** Switch network: saved in this browser, then a clean reload so every client and cache starts fresh. */
+/** Switch network: saved in this browser, then a clean reload of the same page so every client and cache starts fresh. */
 export function setNetwork(key: Network['key']) {
   if (key === NET.key) return
   try {
@@ -107,8 +107,7 @@ export function setNetwork(key: Network['key']) {
   } catch {
     /* ignore */
   }
-  location.hash = '#/'
-  location.reload()
+  location.reload() // stays on the same page
 }
 
 export const SUPPLY = 10n ** 27n // Pons V2 fixed supply (1e9 × 1e18)
