@@ -41,7 +41,7 @@ export default function Protect() {
       load(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [params])
 
   function copyShareLink(token: string) {
     const url = `${location.origin}${location.pathname}#/protect?token=${token}&net=${NET.key}`
