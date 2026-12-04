@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { isAddress, maxUint256, getAddress, parseEther, type Hex } from 'viem'
-import { NET } from '../config'
+import { NET, setNetwork } from '../config'
 import { curveAbi, erc20Abi, executorAbi } from '../abi'
 import { fmtAmount, origin, pct, plainError, txUrl } from '../lib/chain'
 import { findLaunch, loadInsiders, loadReactiveState, loadToken, type Insider, type Launch, type ReactiveState, type TokenInfo } from '../lib/data'
@@ -28,11 +28,33 @@ export default function Protect() {
   const [step, setStep] = useState<'rule' | 'approving' | 'watching' | 'done'>('rule')
   const [txs, setTxs] = useState<Hex[]>([])
 
-  async function load() {
+  const [params] = useSearchParams()
+  const [linkCopied, setLinkCopied] = useState(false)
+
+  // Share links: #/protect?token=0x…&net=testnet open the token straight away (on the link's network).
+  useEffect(() => {
+    const t = params.get('token')?.trim()
+    const net = params.get('net')
+    if ((net === 'testnet' || net === 'mainnet') && net !== NET.key) return setNetwork(net) // reloads, then runs again
+    if (t && isAddress(t)) {
+      setInput(t)
+      load(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function copyShareLink(token: string) {
+    const url = `${location.origin}${location.pathname}#/protect?token=${token}&net=${NET.key}`
+    navigator.clipboard.writeText(url)
+    setLinkCopied(true)
+    setTimeout(() => setLinkCopied(false), 1500)
+  }
+
+  async function load(addr?: string) {
     setErr(undefined)
     setD(undefined)
     setStep('rule')
-    const v = input.trim()
+    const v = (addr ?? input).trim()
     if (!isAddress(v)) return setErr('That isn’t a token address (0x… 42 characters).')
     const token = getAddress(v)
     setLoading(true)
@@ -222,6 +244,9 @@ export default function Protect() {
                   </dd>
                 </div>
               </dl>
+              <button className="btn btn-quiet btn-small" onClick={() => copyShareLink(d.info.token)}>
+                {linkCopied ? 'Link copied' : 'Copy share link'}
+              </button>
               {!d.info.nativeQuote && <p className="error">This token isn’t quoted in ETH. Not supported yet.</p>}
               {NET.key === 'testnet' && d.info.price !== null && (
                 <button className="btn btn-quiet btn-small" disabled={buying} onClick={getTestTokens}>
