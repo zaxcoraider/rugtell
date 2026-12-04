@@ -5,13 +5,14 @@ Everything below is read-only. You don't need keys or test funds.
 
 ## 1. See a loop on-chain (1 min)
 
-Pick any row in the [README proof table](README.md#proof-every-loop-on-chain). Each row has two txs:
+Pick any row in the [README proof table](README.md#proof-every-loop-on-chain). Each row has three txs:
 
 1. **Insider sale** on Base Sepolia: one of the token's insiders sells on the curve.
 2. **Your sale** on Base Sepolia, about a second later. It's sent to Reactive's callback proxy
    `0x476F…3585`, which calls `RugtellExecutor.exit()`. The holder's tokens are sold and the ETH goes to the holder.
 
-Between the two, the watcher on Lasna ran `react()` and asked for the callback:
+The middle column is the watcher's `react()` on Reactive Lasna. That tx emits `InsiderSale` and `ExitRequested`,
+and `ExitRequested` carries the insider sale's hash, so each row links up end to end:
 [`RugtellReactive` on Reactscan](https://lasna.reactscan.net/address/0x90eCFBeBCe24CC8fea1FA0407eC0FC7BEB9Cf83f).
 
 ## 2. Check it with one command (1 min)
