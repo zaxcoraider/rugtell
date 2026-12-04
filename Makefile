@@ -44,7 +44,7 @@ rehearsal-run:     ## One staged rug end to end (make rehearsal-run SYM=RUG1)
 	./scripts/rehearsal.sh run $(SYM)
 rehearsal-loops:   ## Record exit loops into deployments/loops.csv + median/p90
 	./scripts/rehearsal.sh loops
-web-deploy:        ## Deploy the web app to Vercel production (rugtell.vercel.app)
+web-deploy:        ## Manual Vercel deploy (pushes to main also redeploy rugtell.vercel.app)
 	cd web && vercel deploy --prod --yes
 verify:            ## Check one exit loop from public chain data (make verify TX=0x…, read-only)
 	./scripts/verify-loop.sh $(TX)
