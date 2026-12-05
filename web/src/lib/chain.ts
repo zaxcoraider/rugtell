@@ -19,7 +19,11 @@ import { NET } from '../config'
 // batch: many reads → one HTTP request (free public RPCs rate-limit hard); retries with backoff
 const rpc = (url?: string) => http(url, { batch: { wait: 20 }, retryCount: 4, retryDelay: 400 })
 export const origin = createPublicClient({ chain: NET.origin, transport: rpc() })
-export const logsClient = createPublicClient({ chain: NET.origin, transport: rpc(NET.logsRpc) })
+// wide getLogs: no batching (4 big scans in one HTTP request can pass the timeout) and a longer timeout
+export const logsClient = createPublicClient({
+  chain: NET.origin,
+  transport: http(NET.logsRpc, { retryCount: 4, retryDelay: 600, timeout: 30_000 }),
+})
 export const reactive = createPublicClient({ chain: NET.reactive, transport: rpc() })
 
 export type Eip1193 = {
@@ -68,7 +72,25 @@ export async function ensureChain(eth: Eip1193) {
 }
 
 /** Finished scans, so a refresh only reads the blocks added since (keyed by address + event + args + from). */
-const scanCache = new Map<string, { upTo: bigint; logs: unknown[] }>()
+type ScanEntry = { upTo: bigint; logs: unknown[] }
+// kept in localStorage too, so a reload (or a rate-limited explorer API) only costs the newest blocks
+const STORE = `rugtell.scan.${NET.origin.id}.${NET.fromBlock}`
+const big = (_: string, v: unknown) => (typeof v === 'bigint' ? { $b: v.toString() } : v)
+const unbig = (_: string, v: unknown) => (v && typeof v === 'object' && '$b' in v ? BigInt((v as { $b: string }).$b) : v)
+const scanCache: Map<string, ScanEntry> = (() => {
+  try {
+    return new Map(JSON.parse(localStorage.getItem(STORE) ?? '[]', unbig) as [string, ScanEntry][])
+  } catch {
+    return new Map()
+  }
+})()
+function saveScans() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify([...scanCache], big))
+  } catch {
+    /* storage full or blocked: memory cache still works */
+  }
+}
 const PARALLEL = 4n
 /** Blocks left to the RPC when the explorer API is used (it can lag a few seconds behind the chain). */
 const API_LAG = 2_000n
@@ -143,7 +165,10 @@ export async function scanLogs<E extends AbiEvent>(opts: {
     for (const p of parts) fresh.push(...p)
   }
   const logs = [...((hit?.logs ?? []) as GetLogsReturnType<E>[number][]), ...fresh]
-  if (opts.to === undefined) scanCache.set(key, { upTo: to, logs })
+  if (opts.to === undefined) {
+    scanCache.set(key, { upTo: to, logs })
+    saveScans()
+  }
   return logs as GetLogsReturnType<E>
 }
 
