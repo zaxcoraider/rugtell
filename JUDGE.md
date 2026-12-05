@@ -1,6 +1,6 @@
 # Judging Rugtell in 5 minutes
 
-Track: **Set It and Forget It**. Network: **testnet**, Base Sepolia (84532) ↔ Reactive Lasna (5318007).
+Track: **Every Second Counts**. Network: **testnet**, Base Sepolia (84532) ↔ Reactive Lasna (5318007).
 Everything below is read-only. You don't need keys or test funds.
 
 ## 1. See a loop on-chain (1 min)

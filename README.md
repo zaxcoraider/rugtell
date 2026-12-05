@@ -4,7 +4,8 @@
 
 <p align="center">
   <b>Non-custodial auto-exit for memecoins on Robinhood Chain.</b><br>
-  Rugtell watches the wallets behind a token. When they start dumping, it sells your tokens and sends the ETH to your wallet, about a second later.
+  Rugtell watches the wallets behind a token. When they start dumping, it sells your tokens and sends the ETH to your wallet, about a second later.<br>
+  Not a price stop-loss: it watches <i>who</i> sells, so you're out before the price moves much.
 </p>
 
 <p align="center">
@@ -24,7 +25,7 @@
 | **64** tests | 59 offline (unit, fuzz, the whole loop in one EVM) and 5 against a **live Robinhood Chain mainnet fork**: real Pons V2 curve, real Uniswap V4 pool. |
 | **0** tokens held | The seller contract ends every call with nothing in it. Users only approve one token. |
 
-Built for the [Reactive Omni Buildathon](https://blog.reactive.network/reactive-omni-buildathon-thirty-days-to-find-out-what-one-second-buys/), track **Set It and Forget It**.
+Built for the [Reactive Omni Buildathon](https://blog.reactive.network/reactive-omni-buildathon-thirty-days-to-find-out-what-one-second-buys/), track **Every Second Counts**.
 Status: live on testnet (Base Sepolia ↔ Reactive Lasna). Mainnet contracts aren't deployed. The sale paths for the real
 Pons V2 curve and Uniswap V4 pool are tested on a Robinhood Chain mainnet fork.
 
