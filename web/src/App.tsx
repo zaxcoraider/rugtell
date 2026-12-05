@@ -63,6 +63,7 @@ function Pages() {
           <Route path="/protect" element={<Protect />} />
           <Route path="/watches" element={<Watches />} />
           <Route path="/limits" element={<Limits />} />
+          <Route path="*" element={<Home />} />
         </Routes>
       </motion.main>
     </AnimatePresence>

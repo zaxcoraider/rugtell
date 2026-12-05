@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { NET } from '../config'
 import { fmtAmount, txUrl } from '../lib/chain'
@@ -8,7 +8,14 @@ import HeroChart from '../components/HeroChart'
 
 const rise = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }
 
+const scrollToHow = () => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
 export default function Home() {
+  const loc = useLocation()
+  // old links like rugtell.vercel.app/#how land on route "/how": show Home and scroll down
+  useEffect(() => {
+    if (loc.pathname === '/how') setTimeout(scrollToHow, 300)
+  }, [loc.pathname])
   const [s, setS] = useState<Stats>()
   const [feed, setFeed] = useState<FeedRow[]>()
   useEffect(() => {
@@ -41,13 +48,20 @@ export default function Home() {
             <Link className="btn btn-primary big" to="/protect">
               Protect a token
             </Link>
-            <a className="btn btn-quiet big" href="#how">
+            <a
+              className="btn btn-quiet big"
+              href="#/how"
+              onClick={(e) => {
+                e.preventDefault()
+                scrollToHow()
+              }}
+            >
               How it works
             </a>
           </motion.div>
           <motion.p variants={rise} className="proof">
             {!NET.live ? (
-              <>Live on testnet now: median 1.3 s over 12 staged rugs. Mainnet numbers appear here after launch.</>
+              <>Live on testnet now: median 1.4 s over 13 staged rugs. Mainnet numbers appear here after launch.</>
             ) : s ? (
               <>
                 <b>{s.exits}</b> exits fired, median <b>{median === null ? '—' : `${(median / 1000).toFixed(1)} s`}</b>, p90{' '}
